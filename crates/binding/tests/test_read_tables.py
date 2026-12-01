@@ -1,4 +1,4 @@
-"""A run's tables read back for its pages, as the owner's rule says: a file is refused only when it
+"""A run's tables read back for its pages, by the package's rule: a file is refused only when it
 cannot be read (test_open.py); what it holds that does not agree is set aside with a warning
 naming the file and what was found, and the pages are drawn from what agrees.
 
