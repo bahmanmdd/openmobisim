@@ -4,27 +4,27 @@
 //! Car, bike and walk: nodes a (0, 0) and b (1 500, 0); a path a→b of 1 500 m for bikes and
 //! walkers, a street a→b of 2 000 m at 50 km/h (144 s). The trip goes from (0, 30) to
 //! (1 500, 30) at second 0: a gap of 30 m at each end, walked at 4.8 km/h in 22.5 s. Every
-//! network leg is entered on the whole second its walk ends, 23 s, so each door-to-door time is
-//! 22.5 + 0.5 + the network time + 22.5 s, and the half second of waiting for the whole second
-//! goes with the network time (door to door less the two gap walks):
+//! network leg is entered at the instant its walk ends, 22.5 s, not rounded, so each
+//! door-to-door time is 22.5 + the network time + 22.5 s:
 //!
-//! * car: 189.5 s; `car_drive_min` (189.5 − 45) / 60 = 144.5 / 60, `walk_min` 45 / 60 = 0.75,
-//!   `car_ln_path_size` 0 (one car route), `is_car` 1;
-//! * bike: 405.5 s; `bike_ride_min` 360.5 / 60, `walk_min` 0.75, `is_bike` 1;
-//! * walk: 1 170.5 s; `walk_min` 1 170.5 / 60, `is_walk` 1.
+//! * car: 189 s; `car_drive_min` 144 / 60, `walk_min` 45 / 60 = 0.75, `car_ln_path_size` 0
+//!   (one car route), `is_car` 1;
+//! * bike: 405 s; `bike_ride_min` 360 / 60, `walk_min` 0.75, `is_bike` 1;
+//! * walk: 1 170 s; `walk_min` 1 170 / 60, `is_walk` 1.
 //!
 //! Transit with one transfer: nodes a (0, 0), b (1 500, 0), c (3 500, 0), walk paths a→b and
 //! b→c; stops A at a, B1 and B2 at b, C at c; run r1 A at 600 s to B1 at 900 s, run r2 B2 at
 //! 1 200 s to C at 1 500 s, a footpath B1→B2 of 90 s; the default boarding slack 60 s. The trip
 //! from (0, 30) to (3 500, 30) at second 0 reaches A after 22.5 s (the only stop within 1 500 m:
-//! B1 and B2 are 1 530 m away), boards r1 at 600 (23 + 60 ≤ 600), is at B1 at 900, walks 90 s to
-//! B2 (990), boards r2 at 1 200 (990 + 60 ≤ 1 200), is at C at 1 500, walks 22.5 s: at the door
-//! at 1 522.5 s. Its parts: access 22.5 s = 0.375 min; first wait 600 − 22.5 = 577.5 s =
-//! 9.625 min (the slack included); in the vehicle 300 + 300 = 600 s = 10 min; transfer wait
-//! 1 200 − 990 = 210 s = 3.5 min; transfer walk 90 s = 1.5 min; egress 22.5 s = 0.375 min; one
-//! transfer; `is_transit` 1. The six times add up to 1 522.5 s. At the default coefficients its
-//! cost is 0.1 · 10 + 0.165 · 0.375 + 0.165 · 0.375 + 0.145 · 9.625 + 0.145 · 3.5 + 0.165 · 1.5
-//! + 0.5 · 1 + 0.25 = 4.024375.
+//! B1 and B2 are 1 530 m away), is at the stop on the whole second 23 of the timetable's clock,
+//! boards r1 at 600 (23 + 60 ≤ 600), is at B1 at 900, walks 90 s to B2 (990), boards r2 at
+//! 1 200 (990 + 60 ≤ 1 200), is at C at 1 500, walks 22.5 s: at the door at 1 522.5 s. Its
+//! parts: access 22.5 s = 0.375 min; first wait 600 − 22.5 = 577.5 s = 9.625 min (the slack and
+//! the half second to the whole second included); in the vehicle 300 + 300 = 600 s = 10 min;
+//! transfer wait 1 200 − 990 = 210 s = 3.5 min; transfer walk 90 s = 1.5 min; egress 22.5 s =
+//! 0.375 min; one transfer; `is_transit` 1. The six times add up to 1 522.5 s. At the default
+//! coefficients its cost is 0.1 · 10 + 0.165 · 0.375 + 0.165 · 0.375 + 0.145 · 9.625
+//! + 0.145 · 3.5 + 0.165 · 1.5 + 0.5 · 1 + 0.25 = 4.024375.
 //!
 //! Path size (Ben-Akiva and Bierlaire 1999): two routes a→m→b sharing a→m (1 000 m) and each
 //! with its own m→b (500 m): `PS = (1 000 / 1 500) / 2 + (500 / 1 500) / 1 = 2/3` for each, so

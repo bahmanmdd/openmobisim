@@ -87,7 +87,7 @@ const fn car(speed_km_h: f64, lanes: u8, capacity_per_lane: f64) -> Option<CarDe
 pub const SATURATION_FLOW_PER_LANE: f64 = 1_800.0;
 
 /// The capacity per lane of a class with at-grade junctions: the saturation flow × the class's
-/// green share (this project's assumption, by class; the owner's to approve).
+/// green share (this project's assumption, by class).
 const fn at_signals(green_share: f64) -> f64 {
     SATURATION_FLOW_PER_LANE * green_share
 }
