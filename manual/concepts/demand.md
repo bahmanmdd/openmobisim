@@ -25,7 +25,7 @@ reach of each end. The search turns these into a set of alternatives, and the [c
 
 ## A trip
 
-% src: crates/demand/README.md ("Inputs"); crates/binding/README.md ("Inputs": trips); crates/choice/README.md ("Inputs")
+% src: crates/demand/README.md ("Inputs"); crates/binding/README.md ("Inputs": trips); crates/choice/README.md ("Inputs"); crates/demand/src/input.rs (of a repeated trip id, the first usable row kept)
 
 A **trip** is one movement of one traveller from an **origin** to a **destination**, door to door. The **door**
 of a trip end is its position as given in the trips table, usually not on a node. In this manual
@@ -44,7 +44,8 @@ once. A trip holds:
 `Demand.from_table(trips, classes, network, transit=None)` reads the table, which is a dict of lists, a pandas or
 polars frame, a pyarrow table, or the path of a Parquet file ([Input tables](../reference/inputs.md) gives every
 rule). The positions must be of the network's kind, degrees or metres. Trips are numbered by the sorted order of
-their identifiers, so the order of the rows changes nothing.
+their identifiers, so the order of the rows changes nothing, unless a trip identifier is repeated with different
+values: of those rows the first usable one is kept ([Repairs](../reference/warnings.md#repairs)).
 
 ## Traveller classes
 

@@ -127,8 +127,9 @@ km/h.
   same kind of service (one hop per kind and ordered pair of stops: a tram and a bus between the
   same two stops are two hops); its kind is its run's line's (the GTFS route type; other without
   the side table), drawn in that kind's colour; its travellers are those whose journeys ride it, every journey taken
-  over the window (not only the pairs held). A stop's boardings are the rides
-  boarded there. Stops are named by their GTFS names, else their ids. A ride's line is its run's
+  (not only the pairs held), the rides an unfinished trip would board at or after the window's end
+  included. A stop's boardings are the rides boarded there. Stops are named by their GTFS names,
+  else their ids. A ride's line is its run's
   (its route's short name, else long name, else id); a transit journey is named by its lines in
   order ("1 → 19"), "Transit" when they are unknown.
 - **Places** are named by release 0.1's rule: a place's nearest stop within 400 m by its name

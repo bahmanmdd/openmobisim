@@ -38,7 +38,7 @@ folder `delft-run` that this example makes.)
 
 ## The files and where they come from
 
-% src: crates/io-parquet/README.md ("Outputs", "Inputs": the order of writing); crates/loop/README.md ("Outputs"); crates/binding/README.md (`Run`)
+% src: crates/io-parquet/README.md ("Outputs", "Inputs": the order of writing); crates/loop/README.md ("Outputs"); crates/binding/README.md (`Run`); crates/binding/src/lib.rs (`Run`: the network, demand and transit it holds)
 
 ```{image} ../_static/figures/outputs_from_stages_paper.svg
 :alt: Where each output comes from: the iterations table from every iteration's assessment, the trips, links and routes tables from the last iteration, the record from the inputs and settings, the two pages from the files
@@ -64,8 +64,9 @@ all of them.
 | `run_record.toml` | (one file) | What was run and what it found: every setting at the value used, the input files, the fingerprints and counts of the inputs, how the run ended, every repair | The inputs and settings as given, and the run's end |
 
 In Python, `run`, `run_file` and `Run.open` return a `Run` whose attributes `trips`, `links`, `iterations`, `routes`
-and `record` are the paths of these five files. A `Run` keeps nothing of the run in memory: every number is in the
-files.
+and `record` are the paths of these five files. A `Run` keeps none of the run's results in memory: every number is in
+the files. It does keep the network, the demand and the timetable it was made from
+([`Run`](../reference/api.md#run-the-result)).
 
 The tables relate through their identifiers: `trip_id` joins the trips table to the routes table and to your own
 trips table; `link_id` joins the links table, and the lists of links in the routes table, to your links table. The

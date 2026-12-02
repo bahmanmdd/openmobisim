@@ -305,7 +305,7 @@ pub(crate) fn maps(
             })
             .collect();
         let note = format!(
-            "{kinds}· width = travellers on board over the window, every journey taken; straight between stops"
+            "{kinds}· width = travellers on board, every journey taken, rides at or after the window's end included; straight between stops"
         );
         let note = note.as_str();
         out.push(map(&frame, "Transit", "transit", &groups, note));

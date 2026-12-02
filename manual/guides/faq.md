@@ -32,10 +32,12 @@ From under a second for the synthetic city to 77 s and 8.4 GB of memory for Pari
 ## Results
 
 % src: crates/loop/README.md ("Determinism", "The window and the mean", "Assess"); the published record's README.md;
-% README.md ("Known limits")
+% README.md ("Known limits"); crates/io-parquet/README.md ("Outputs"); a run of the Delft case at 1 and 8 threads
 
 **Do two runs give the same results?**
-Yes: the same inputs and settings give the same tables, byte for byte, at any number of threads. Another `seed` gives
+Yes: the same inputs and settings give the same trips, links and routes tables, byte for byte, at any number of
+threads, and the same record when the inputs are files at the same place relative to the run's folder. The iterations
+table differs only in its five columns of stage seconds, the wall-clock time each stage took. Another `seed` gives
 another run of the same model ([Running a run again](reproducibility.md)).
 
 **Can I study Delft, Amsterdam, Lyon or Paris with the published cases?**

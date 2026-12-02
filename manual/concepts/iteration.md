@@ -184,7 +184,7 @@ acts, so that travellers do not keep moving between near-equal routes at a rate 
 
 ## What each iteration reports
 
-% src: crates/loop/README.md ("Outputs": `iterations`; "Assess"); crates/loop/src/assess.rs (the fields of `Iteration`); crates/io-parquet/README.md (`iterations.parquet`)
+% src: crates/loop/README.md ("Outputs": `iterations`; "Assess"); crates/loop/src/assess.rs (the fields of `Iteration`; `duality_gap`); crates/io-parquet/README.md (`iterations.parquet`)
 
 Each iteration writes one row of the iterations table (`iterations.parquet`; every column is listed in
 [Output files](../reference/outputs.md)). The shares are over the trips that have an alternative.
@@ -212,7 +212,8 @@ it. It is reported, never judged: no run is refused or flagged for its value.
 
   summed over the travellers $i$ with an alternative, with $c_i^\text{taken}$ the measured cost of the alternative
   traveller $i$ holds and $c_i^\text{least}$ the least measured cost in its set. It is 0 when everyone is on the
-  cheapest alternative of its set. The share who would change is not the measure here: at the equilibrium the routes in
+  cheapest alternative of its set. It is null when the least costs do not sum to more than 0, which negative mode
+  constants can cause. The share who would change is not the measure here: at the equilibrium the routes in
   use cost the same, so which of them a traveller holds does not settle.
 - Under the **logit** the measure is the **share who would change**. The model puts a share of travellers on an
   alternative that is not their cheapest, so the duality gap does not reach zero. Because each traveller's taste is fixed for

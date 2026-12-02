@@ -1,18 +1,21 @@
 # Validation
 
-% src: README.md ("The ten tests"); the tests under crates/*/tests/, read for their cases and tolerances; crates/*/README.md ("Tests")
+% src: README.md ("The ten tests"); the tests under crates/*/tests/, read for their cases, tolerances and seeds; crates/*/README.md ("Tests")
 
 How do we know the simulator computes what it says? Each part of the simulator is tested against **an
 answer from outside the simulator**: a closed form of theory, a derivation by hand, a published result, or another
 tool. The simulator's own output is never the expected value of a test, so a test cannot pass merely because the
-program agrees with itself. Two comparisons of the simulator with itself are made, each for a property that has no
-outside answer: determinism ([Reproducibility](reproducibility.md)), and the link time reading on a route a traveller
+program agrees with itself. Three comparisons of the simulator with itself are made, each for a property that has no
+outside answer: determinism ([Reproducibility](reproducibility.md)); the link time reading on a route a traveller
 did not take, against the loading run again with that one car moved
-([The loading](loading.md#the-link-time-reading)).
+([The loading](loading.md#the-link-time-reading)); and, in test 10, the state at which the stopping rule stops,
+against a run of 60 iterations. The third measures how much the stopping rule leaves against running on, not whether
+the simulator is right.
 
 There are ten tests. The last column of the table gives how close the simulator comes to the outside answer: the
-largest difference each test accepts. Where a quantity depends on chance (who is offered a new choice at an
-iteration), it is judged on the mean of several runs.
+largest difference each test accepts. Some quantities depend on chance: who is offered a new choice at an iteration,
+and under the logit each traveller's taste. Such a quantity is judged on the mean of several runs with different
+seeds, or in one run against its sampling error; the largest cases are judged on a single run.
 
 | Test | What is tested | The outside answer, with its reference | How close the simulator comes |
 |---|---|---|---|

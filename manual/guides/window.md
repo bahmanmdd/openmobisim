@@ -75,26 +75,36 @@ The end moved from 08:28:20 to 08:30:00 (30 600 s), and the 9 986 travellers who
 
 ## Unfinished trips and the mean
 
-% src: crates/loop/README.md ("The window and the mean", "Assess"); README.md ("Known limits"); run by the writer
+% src: crates/loop/README.md ("The window and the mean", "Assess"); crates/io-parquet/README.md (`trips.parquet`:
+% `mode` null without an alternative); README.md ("Known limits"); run by the writer
 
 **The mean trip time is over the finished trips only.** An unfinished trip has no arrival and no travel time (both
-null in `trips.parquet`), so it is in no mean. The example runs the same travellers on a window that ends at 08:30,
-when the last of them has just left:
+null in `trips.parquet`), so it is in no mean. A trip without an alternative has no arrival and no travel time
+either, and is not finished, but it is not unfinished: its `mode` is null. The example therefore counts the three
+states apart: finished; unfinished, a trip with a mode that is not finished; and without an alternative, a trip whose
+mode is null. It runs the same travellers on a window that ends at 08:30, when the last of them has just left:
 
 ```python
 run = oms.run(network, demand, transit, window=(27000, 30600), out="hour-run")
 trips = pq.read_table(run.trips)
+has_mode = pc.is_valid(trips["mode"])
+is_unfinished = pc.and_(has_mode, pc.invert(trips["finished"]))
 finished = pc.sum(trips["finished"]).as_py()
-print(trips.num_rows, "trips run;", finished, "finished;", trips.num_rows - finished, "unfinished")
+unfinished = pc.sum(is_unfinished).as_py()
+without_alternative = pc.sum(pc.invert(has_mode)).as_py()
+print(trips.num_rows, "trips run;", finished, "finished;", unfinished, "unfinished;",
+      without_alternative, "without an alternative")
+print("the three add up to the trips run:", finished + unfinished + without_alternative == trips.num_rows)
 print(round(pc.mean(trips["travel_time_s"]).as_py() / 60, 2), "min: the mean over the finished trips")
 
-unfinished = trips.filter(pc.invert(trips["finished"]))
-print(unfinished.group_by("mode").aggregate([("trip_id", "count")]).sort_by("mode").to_pylist())
-print(unfinished.slice(0, 1).to_pylist()[0])
+still = trips.filter(is_unfinished)
+print(still.group_by("mode").aggregate([("trip_id", "count")]).sort_by("mode").to_pylist())
+print(still.slice(0, 1).to_pylist()[0])
 ```
 
 ```text
-39919 trips run; 26982 finished; 12937 unfinished
+39919 trips run; 26982 finished; 12937 unfinished; 0 without an alternative
+the three add up to the trips run: True
 15.62 min: the mean over the finished trips
 [{'mode': 'bike', 'trip_id_count': 5304}, {'mode': 'car', 'trip_id_count': 3848}, {'mode': 'transit', 'trip_id_count': 3676}, {'mode': 'walk', 'trip_id_count': 109}]
 {'trip_id': 't00007', 'class_id': 'no_vehicle', 'departure_s': 29699, 'mode': 'walk', 'arrival_s': None, 'travel_time_s': None, 'finished': False, 'cost': 8.75, 'alternatives': 1}

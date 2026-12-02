@@ -82,7 +82,7 @@ How the page computes what it draws:
 | Delay over free flow | the cars' mean crossing time over the car free-flow time, less 1, never below 0; shown in four bands: 0–15 %, 15–50 %, 50–100 %, 100 % and more. A link whose cars lose under 2 s each is in the first band whatever its ratio |
 | Volume over capacity | the volume of the busiest period (15 minutes for bins of 300 s) over the link's capacity; four bands: 0–0.6, 0.6–0.8, 0.8–1.0, 1.0 and more |
 | A pair | the trips with the same origin and destination positions; the page holds the 2 000 busiest pairs and its footer says how many of how many |
-| A transit hop | two consecutive stops ridden, with the travellers whose journeys ride between them, coloured by the kind of service (rail, metro, tram, bus, ferry, other) |
+| A transit hop | two consecutive stops ridden, with the travellers whose journeys ride between them (every ride of the journeys taken, [below](#what-the-summary-shows)), coloured by the kind of service (rail, metro, tram, bus, ferry, other) |
 
 Roads are drawn by road class when every link has one (the optional column `road_class`, or an OpenStreetMap
 network), else by capacity, and each link along its shape when it has one, else straight. The footer gives the run's
@@ -91,7 +91,8 @@ the seed and the start of the network's fingerprint.
 
 ## What the summary shows
 
-% src: crates/summary/README.md ("Outputs", "Meanings and assumptions")
+% src: crates/summary/README.md ("Outputs", "Meanings and assumptions"); crates/map/src/pairs.rs (`ridden`: every ride
+% of every journey taken); crates/io-parquet/README.md (`routes.parquet`); run by the writer on the one-hour run of dotnet
 
 ```{figure} ../_static/figures/delft_summary.png
 :alt: The top of the summary page of a Delft run: the headline tiles and the table of the modes
@@ -121,6 +122,31 @@ three add up to the trips. The mean trip and the travel time are over the comple
 
 For the Delft run the page reads 37,649 trips, 100.00 % completed, a mean trip of 14.4 min and 12,612.2 km cycled (the
 page writes a comma between the thousands).
+
+**The boardings count every ride of the journeys taken.** The summary's boardings, and the travellers on a transit hop
+of the map, count each ride of the journey a traveller took, including the rides an unfinished traveller would board
+at or after the window's end. The road counts, by contrast, hold no crossing that starts at or after the end. Where
+every trip finishes, as in the published cases, every ride is boarded inside the window. To count the boardings inside
+the window, keep the rides of `routes.parquet` whose `board_s` is below the record's `window_end_used_s`. The example
+reads the one-hour run of `dotnet` made in [The window and unfinished trips](window.md#unfinished-trips-and-the-mean),
+in which 3 676 transit trips are unfinished:
+
+```python
+import pathlib, tomllib
+import pandas
+
+end = tomllib.loads(pathlib.Path("hour-run/run_record.toml").read_text())["result"]["window_end_used_s"]
+routes = pandas.read_parquet("hour-run/routes.parquet")
+rides = routes[routes["kind"] == "ride"]
+print(len(rides), "boardings;", (rides["board_s"] < end).sum(), "inside the window")
+```
+
+```text
+18949 boardings; 14849 inside the window
+```
+
+The summary of that run reads 18,949 boardings: 4 100 of them are rides its unfinished travellers would board at or
+after 08:30.
 
 ## For bikes
 

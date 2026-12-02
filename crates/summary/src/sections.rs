@@ -420,7 +420,7 @@ pub(crate) fn services(s: &Summarised<'_>, ridden: &Ridden) -> String {
             [
                 "boardings",
                 &named("boardings", &count(boardings)),
-                "rides boarded over the window, every journey taken",
+                "rides of every journey taken, those boarded at or after the window's end included",
             ]
             .map(String::from),
         );

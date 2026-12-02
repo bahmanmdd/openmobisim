@@ -73,7 +73,7 @@ about 21 s at 1 thread and about 5 s at 8, the reading of the inputs included, o
 
 ## How it is achieved
 
-% src: crates/types/README.md ("Assumptions"); crates/loop/README.md ("Determinism"); crates/loading/README.md ("Events"; "Tests": nothing runs in parallel); crates/demand/README.md ("Every result is the same at any number of threads"); crates/search/README.md (`fastest_many`); crates/transit/README.md (`by_rides_many`)
+% src: crates/types/README.md ("Assumptions"); crates/loop/README.md ("Determinism"); crates/loading/README.md ("Events"; "Tests": nothing runs in parallel); crates/demand/README.md ("Every result is the same at any number of threads"); crates/search/README.md (`fastest_many`); crates/transit/README.md (`by_rides_many`); crates/graph/src/network/rows.rs, crates/demand/src/input.rs and crates/io-gtfs/src/stop_times.rs (of a repeated id, the first usable row kept)
 
 A parallel program can give slightly different results from run to run, because its threads finish in another order
 each time: sums are then added in another order, and random numbers handed out in another order. openmobisim removes
@@ -81,7 +81,7 @@ each of these causes.
 
 | Cause of differences | What is done |
 |---|---|
-| The order of the input rows | Every node, link, stop, run, class and trip gets its internal number from the sorted order of its identifier, whatever the order of the rows given |
+| The order of the input rows | Every node, link, stop, run, class and trip gets its internal number from the sorted order of its identifier, whatever the order of the rows given. Where an identifier is repeated with different values, the first usable of those rows is kept ([Repairs](../reference/warnings.md#repairs)), so their order matters |
 | The order in which threads finish | Every parallel stage (the route search, the journey search, linking the trips and the stops to the network, the parallel stages of the iteration) computes each trip from its own data alone and files the result under the trip's number: answer *i* is question *i*'s |
 | The order of a sum | A sum is cut into chunks of 4 096 elements, each chunk summed in order, and the chunks combined in order, the same at any thread count |
 | Random numbers | Every draw is a pure function of the seed, the stream it belongs to and the identity of what it is for (the trip, the alternative, the iteration). No draw depends on a thread or on how many draws came before |
@@ -123,7 +123,7 @@ three platforms, not a guarantee for every platform.
 
 ## The fingerprints of the inputs
 
-% src: crates/types/README.md (`fingerprint`); crates/graph/README.md ("Fingerprint"); crates/demand/README.md (`fingerprint()`); crates/transit/README.md (`Timetable::fingerprint()`); crates/io-parquet/README.md ("A fingerprint is …"); crates/binding/README.md (`run_file`, `Run.open`)
+% src: crates/types/README.md (`fingerprint`); crates/graph/README.md ("Fingerprint"); crates/demand/README.md (`fingerprint()`); crates/transit/README.md (`Timetable::fingerprint()`); crates/io-parquet/README.md ("A fingerprint is …"); crates/binding/README.md (`run_file`, `Run.open`); crates/graph/src/network/rows.rs and crates/demand/src/input.rs (of a repeated id, the first usable row kept)
 
 A **fingerprint** is a short number computed from everything an input was built from, so that two inputs with the same
 fingerprint are, for practical purposes, the same input. The record holds three, each as 16 hexadecimal digits:
@@ -149,7 +149,9 @@ transit b78ffca832c14a3c
 | The demand | The classes; every trip (identifier, class, departure, modes, origin and destination) | The links to nodes and stops, which follow from the network, the timetable and `stop_walk_max`, each recorded beside it |
 | The timetable | Every stop (identifier, position); every run with each call (stop, arrival, departure); every footpath (the two stops, the seconds) | The names of stops and lines, which only the pages read |
 
-The same rows in any order give the same fingerprint, and a change to any value covered changes it. The hash is the
+The same rows in any order give the same fingerprint, as long as no identifier is repeated with different values:
+of the rows that repeat an identifier the first usable one is kept ([Repairs](../reference/warnings.md#repairs)), so
+their order then matters. A change to any value covered changes the fingerprint. The hash is the
 64-bit FNV-1a hash; it tells inputs apart and is not a cryptographic hash.
 
 The fingerprints are compared when a finished run is used again. `Run.open` rebuilds each input from the file the
