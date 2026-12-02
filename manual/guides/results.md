@@ -3,7 +3,8 @@
 % src: crates/io-parquet/README.md ("Outputs", "Units", "Meanings and assumptions"); crates/binding/README.md ("Outputs")
 
 A run writes four tables as Parquet files, and its record, into the folder given as `out`. The `Run` it returns holds
-their paths, nothing else. The examples here read the run of the published Delft case ([The cases](cases.md)).
+their paths and none of the results ([`Run`](../reference/api.md#run-the-result)). The examples here read the run of
+the published Delft case ([The cases](cases.md)).
 
 ## What you need
 
@@ -41,16 +42,19 @@ run = oms.Run.open("delft-run")        # or the Run that run_file returned
 
 ## Mode shares and travel times
 
-% src: crates/io-parquet/README.md (`trips.parquet`)
+% src: crates/io-parquet/README.md (`trips.parquet`); crates/summary/src/sections.rs (`modes`: each share over all the
+% trips run)
 
 `trips.parquet` has the mode each traveller took (`mode`), its door-to-door time (`travel_time_s`) and whether it was
-at its door before the window ended (`finished`). The example prints each mode's share of the trips, in %, and its
-mean door-to-door time, in minutes:
+at its door before the window ended (`finished`). The example prints each mode's share of all the trips run, in %,
+as the summary page computes it, and its mean door-to-door time, in minutes. `dropna=False` keeps the trips without
+an alternative, whose `mode` is null, in the count: without it, pandas would leave them out and give each mode's share
+of the other trips only.
 
 ```python
 trips = pandas.read_parquet(run.trips)
 print(len(trips), "trips;", trips["finished"].sum(), "finished")
-print((100 * trips["mode"].value_counts(normalize=True)).round(1))
+print((100 * trips["mode"].value_counts(normalize=True, dropna=False)).round(1))
 print((trips.groupby("mode")["travel_time_s"].mean() / 60).round(2))
 ```
 
@@ -72,7 +76,8 @@ Name: travel_time_s, dtype: float64
 
 An unfinished trip has no travel time (null), so a mean is over the finished trips only: read it beside the count of
 unfinished trips ([The window and unfinished trips](window.md)). Here every trip finished. `mode` is null for a trip
-without an alternative, one that no mode open to it can make.
+without an alternative, one that no mode open to it can make; such trips are a row of their own among the shares,
+shown as `NaN` (here there are none).
 
 ## The traffic on a link
 

@@ -285,11 +285,13 @@ Absent for a run without transit.
 
 ## Fingerprints
 
-% src: crates/io-parquet/README.md ("A fingerprint"); crates/types/README.md ("Outputs": fingerprint); crates/graph/README.md, crates/demand/README.md, crates/transit/README.md ("Fingerprint")
+% src: crates/io-parquet/README.md ("A fingerprint"); crates/types/README.md ("Outputs": fingerprint); crates/graph/README.md, crates/demand/README.md, crates/transit/README.md ("Fingerprint"); crates/graph/src/network/rows.rs and crates/demand/src/input.rs (of a repeated id, the first usable row kept)
 
 A fingerprint is the 64-bit FNV-1a hash of what the network, the demand or the timetable was built from, written as
 16 lower-case hexadecimal digits. It is not a cryptographic hash. The same rows in any order give the same
-fingerprint; a change to any value that is fed changes it.
+fingerprint, as long as no id is given twice with different values: of the rows that repeat an id the
+first usable one is kept ([Repairs](warnings.md#repairs)), so their order then matters. A change to any value
+that is fed changes the fingerprint.
 
 | Fingerprint | Fed | Not fed |
 |---|---|---|

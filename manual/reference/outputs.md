@@ -64,7 +64,7 @@ alternatives: uint32 not null
 
 ## `trips.parquet`
 
-% src: crates/io-parquet/README.md ("Outputs", "Meanings and assumptions"); crates/io-parquet/src/trips.rs (the column table); schema read with pyarrow from a run of delft
+% src: crates/io-parquet/README.md ("Outputs", "Meanings and assumptions"); crates/io-parquet/src/trips.rs (the column table); crates/loop/README.md ("Units": a cost in minutes only in a time-only run); schema read with pyarrow from a run of delft
 
 One row per trip run, what the run's last iteration made of it. A trip the run dropped, because its window could not
 hold it, has no row ([Repairs](warnings.md#repairs)).
@@ -78,7 +78,7 @@ hold it, has no row ([Repairs](warnings.md#repairs)).
 | `arrival_s` | `double` | s of the clock | the trip is unfinished or has no alternative | The arrival at the door. For a finished trip it is `departure_s + travel_time_s`. |
 | `travel_time_s` | `double` | s | the trip is unfinished or has no alternative | The time from door to door, as realised. |
 | `finished` | `bool` | none | never | Whether the trip arrived before the window's end. |
-| `cost` | `double` | the choice model's unit | the trip has no alternative | The cost of the alternative taken, at the last measure. With time coefficients alone it is in minutes ([Choice](../concepts/choice.md)). |
+| `cost` | `double` | the choice model's unit | the trip has no alternative | The cost of the alternative taken, at the last measure, in the choice model's unit. It is the door-to-door time in minutes only when the nine time coefficients are 1 and the others 0 ([Choice](../concepts/choice.md#the-cost-of-an-alternative)); the time the trip took is `travel_time_s`. |
 | `alternatives` | `uint32` | alternatives | never | How many alternatives the trip's set holds. |
 
 A trip *without an alternative* is one for which no mode open to it reaches its destination. An *unfinished* trip has
@@ -112,7 +112,7 @@ over `bike_speed` ([The loading](../concepts/loading.md)). The same holds for wa
 
 ## `iterations.parquet`
 
-% src: crates/io-parquet/README.md ("Outputs", "Meanings and assumptions"); crates/io-parquet/src/iterations.rs (the column table); crates/loop/README.md ("Outputs", "Assess"); schema read with pyarrow from a run of delft
+% src: crates/io-parquet/README.md ("Outputs", "Meanings and assumptions"); crates/io-parquet/src/iterations.rs (the column table); crates/loop/README.md ("Outputs", "Assess"); crates/loop/src/assess.rs (`duality_gap`: null unless the least costs sum to more than 0); schema read with pyarrow from a run of delft
 
 One row per iteration, from 0. The iteration and its measures are explained in
 [The iteration](../concepts/iteration.md).
@@ -130,7 +130,7 @@ One row per iteration, from 0. The iteration and its measures are explained in
 | `switch_share` | `double` | fraction | no trip has an alternative | The share of the trips with an alternative that changed it in this iteration's choice. |
 | `found_share` | `double` | fraction | no trip has an alternative | The share of the trips with an alternative whose search found one cheaper than every alternative of its mode in their set. |
 | `would_change_share` | `double` | fraction | the choice is `"deterministic"`; no trip has an alternative | Under the logit: the share of the trips with an alternative that the logit, choosing again over their own set at the costs this iteration measured, would put on another alternative than the one they hold. 0 when the run is at the fixed point of its iterations. |
-| `gap` | `double` | fraction | the choice is `"logit"`; no trip has an alternative; the least costs sum to 0 | Under the least-cost choice: the relative duality gap, the sum over trips of the cost taken less the least cost of the set, over the sum of the least costs. |
+| `gap` | `double` | fraction | the choice is `"logit"`; the least costs do not sum to more than 0 (no trip has an alternative, or negative constants bring the sum to 0 or below) | Under the least-cost choice: the relative duality gap, the sum over trips of the cost taken less the least cost of the set, over the sum of the least costs. |
 | `search_s` | `double` | s | never | The wall-clock time of the search stage. |
 | `choose_s` | `double` | s | never | The wall-clock time of the choose stage. |
 | `load_s` | `double` | s | never | The wall-clock time of the load stage. |
@@ -142,7 +142,7 @@ the other null. Both are reported, never judged.
 
 ## `routes.parquet`
 
-% src: crates/io-parquet/README.md ("Outputs": routes.parquet and the kinds); crates/io-parquet/src/routes.rs (the column table); schema read with pyarrow from a run of delft
+% src: crates/io-parquet/README.md ("Outputs": routes.parquet and the kinds); crates/io-parquet/src/routes.rs (the column table); crates/map/src/pairs.rs (`ridden`: every ride counted); schema read with pyarrow from a run of delft; the rides counted on the one-hour run of dotnet
 
 What each trip took at the last iteration, one row per leg. A trip without an alternative has no row. Routes that
 nobody took are not written.
@@ -204,6 +204,29 @@ for row in routes:
 {'trip_id': 'od0000016', 'leg': 2, 'kind': 'transfer_walk', 'seconds': 15.14197700218636, 'from_stop': '3990650', 'to_stop': '3428643'}
 {'trip_id': 'od0000016', 'leg': 3, 'kind': 'ride', 'run_id': '370521830', 'board_stop': '3428643', 'alight_stop': '3621208', 'board_s': 28800, 'alight_s': 29640}
 {'trip_id': 'od0000016', 'leg': 4, 'kind': 'walk_gap', 'seconds': 942.7743718115216}
+```
+
+The legs are those of the whole journey taken; they are not cut at the window's end. The rides of an unfinished trip
+therefore include those it would board at or after the end, whose `board_s` is at or above `window_end_used_s` in the
+record ([`[result]`](record.md#result)), while the links table holds no crossing that starts at or after the end. The
+map and the summary count every ride ([The map and the summary](../guides/pages.md#what-the-summary-shows)). The rides
+boarded inside the window of the one-hour run of `dotnet` made in
+[The window and unfinished trips](../guides/window.md#unfinished-trips-and-the-mean):
+
+```python
+import tomllib
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
+
+with open("hour-run/run_record.toml", "rb") as f:
+    end = tomllib.load(f)["result"]["window_end_used_s"]
+routes = pq.read_table("hour-run/routes.parquet")
+rides = routes.filter(pc.equal(routes["kind"], "ride"))
+print(rides.num_rows, "rides;", pc.sum(pc.less(rides["board_s"], end)).as_py(), "boarded before the window's end")
+```
+
+```text
+18949 rides; 14849 boarded before the window's end
 ```
 
 **For bikes.** A bike trip is a `walk_gap` from the door to the bike network, a `bike` leg with its links, and a

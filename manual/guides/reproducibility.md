@@ -1,11 +1,12 @@
 # Running a run again
 
 % src: crates/io-parquet/README.md (`run_record.toml`); crates/binding/README.md (`run_file`, `Run.open`, "Outputs");
-% crates/loop/README.md ("Determinism")
+% crates/loop/README.md ("Determinism"); a run of the Delft case at 1 and 8 threads
 
 Every run writes a **record**, `run_record.toml`, beside its tables: a text file that says what was run. With the
-record and the input files, the same run can be made again and gives the same tables, byte for byte. This page shows
-how, and what "the same" covers.
+record and the input files, the same run can be made again: it gives the same trips, links and routes tables, byte for
+byte, and the same record when the inputs are files at the same place relative to the run's folder; the iterations
+table differs only in its five columns of stage seconds. This page shows how, and what "the same" covers.
 
 ## The record
 

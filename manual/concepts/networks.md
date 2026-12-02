@@ -34,7 +34,7 @@ on the network ([The loading](loading.md)), which gives new link times, and the 
 
 ## Nodes and links
 
-% src: crates/graph/README.md ("Inputs", "Outputs", "Meanings and assumptions"); crates/types/README.md ("Outputs", "Assumptions")
+% src: crates/graph/README.md ("Inputs", "Outputs", "Meanings and assumptions"); crates/types/README.md ("Outputs", "Assumptions"); crates/graph/src/network/rows.rs (of a repeated id, the first usable row kept)
 
 A **node** has an identifier and a position. The positions of one network are all of one kind: either longitude and
 latitude in WGS84 degrees, or metres on a plane. Positions in degrees are projected once to metres, on the UTM zone
@@ -59,7 +59,8 @@ A link that allows cars must give its lanes and its car speed. A link that does 
 three car fields: it has 0 lanes, no car speed and no capacity limit, since nothing is queued on it.
 
 The network is built once and never changed afterwards. Nodes and links are numbered by the sorted order of their
-identifiers, so the order of the rows in the input changes nothing.
+identifiers, so the order of the rows in the input changes nothing, unless an identifier is repeated with different
+values: of those rows the first usable one is kept ([Repairs](../reference/warnings.md#repairs)).
 
 ## One network for car, bike and walk
 

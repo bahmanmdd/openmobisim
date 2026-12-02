@@ -298,7 +298,7 @@ from the one recorded (both fingerprints named).
 
 ## `make_case`
 
-% src: crates/binding/README.md ("Experimental"); crates/io-osm/README.md ("Inputs": trips::draw); signature read from the built module
+% src: crates/binding/README.md ("Experimental"); crates/io-osm/README.md ("Inputs": trips::draw); signature read from the built module; crates/binding/src/case.rs (the refusals); crates/io-parquet/src/record.rs (`case_text`: no parameters written); the seed's range confirmed by a call
 
 ```python
 make_case(folder, osm, population, region=None, gtfs=None, car_roads="all",
@@ -318,21 +318,24 @@ start for trying things, not a model of the city.
 | `gtfs` | path or `None` | A GTFS feed, named in `run.toml`, not copied. `None`: a case without transit. |
 | `car_roads` | `"all"` or `"main"` | As for `Network.from_osm`. |
 | `trips_per_person` | number | The share of the people who travel in the hour of the draw. The number of trips is `population × trips_per_person`, rounded to the nearest whole number. |
-| `seed` | `int` | The seed of the draw. The same arguments give the same files. |
+| `seed` | `int` | The seed of the draw, from 0 to 2⁶⁴ − 1. The same arguments give the same files. It is not written into `run.toml`, which leaves the run's own `seed` at its default. |
 
 **Returns** `folder`, as a `pathlib.Path`.
 
 | Refused | Exception |
 |---|---|
-| No trip (`population × trips_per_person` rounds to 0) | `ValueError` |
+| A number of trips (`population × trips_per_person`, rounded to the nearest whole number) not from 1 to 4 294 967 295 | `ValueError` |
+| A network with no residential or other street to walk on, from which the trips are drawn | `ValueError` |
+| A `seed` below 0 or above 2⁶⁴ − 1 | `OverflowError` |
 | Every refusal of `Network.from_osm` | as there |
 
 ## `Run`: the result
 
-% src: crates/binding/README.md ("Outputs", "Repairs"); attribute types read from a run of the cases delft and dotnet
+% src: crates/binding/README.md ("Outputs", "Repairs"); crates/binding/src/lib.rs (`Run`: the paths, and the network, demand and transit it holds); attribute types read from a run of the cases delft and dotnet
 
-A `Run` is what `run`, `run_file` and `Run.open` return. It keeps nothing of the run in memory: it holds the paths of
-the run's files, and each page is read from those files when it is written.
+A `Run` is what `run`, `run_file` and `Run.open` return. It keeps none of the run's results in memory: it holds the
+paths of the run's files, and each page reads them when it is written. It does keep the network, the demand and the
+timetable it was made from (those `Run.open` built, or those passed), so a `Run` kept alive keeps them in memory too.
 
 | Attribute | Type | Meaning |
 |---|---|---|

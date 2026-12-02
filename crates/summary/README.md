@@ -88,8 +88,9 @@ says so. Numbers in the map's format: commas between thousands (`65,959`).
   (the busiest links keep their percentages, and the hours of delay count every second); the time beyond free flow is the cars' crossing times times it. A link's vehicle-km in a
   bin are its cars times its length. The busiest links: the cars that entered over the window over
   its hours, and their delay over the whole window.
-- **Boardings** are the map's count (`openmobisim_map::ridden`): the rides boarded over the window
-  by every journey taken; **rides per transit trip** the boardings over the trips that took transit;
+- **Boardings** are the map's count (`openmobisim_map::ridden`): the rides of every journey taken,
+  those an unfinished trip would board at or after the window's end included; **rides per transit
+  trip** the boardings over the trips that took transit;
   the share that change vehicle, the trips whose journey has two rides or more. Kilometres cycled and walked are the bikes
   and walkers on links times the links' lengths: a walk between a door and the network or a stop is
   not on a link, so transit's walks are not in them.

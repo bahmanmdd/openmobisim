@@ -186,8 +186,10 @@ free-flow time 27.94 s, headway 4.44 s
 | 28 500 | 54 | 260.6 | 4.44 |
 
 At 4.44 s per car the link's end passes 67.5 cars in a bin of 300 s. In the first bin 10 cars enter and cross at nearly
-the free-flow time. From the second bin on more cars enter than can leave, the queue grows, and the cars leave exactly
-one headway apart: the crossing time rises to 300.7 s, of which 27.9 s is driving and the rest is waiting. When fewer
+the free-flow time. From the second bin on more cars enter than can leave and the queue grows. In the second bin it is
+still building up, and that bin's cars leave 4.55 s apart on average, a little more than one headway; from the third
+bin on they leave exactly one headway apart: the crossing time rises to 300.7 s, of which 27.9 s is driving and the
+rest is waiting. When fewer
 than 67.5 cars enter in a bin, the queue shrinks.
 
 ## The link time reading
