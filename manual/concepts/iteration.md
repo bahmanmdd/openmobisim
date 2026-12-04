@@ -224,7 +224,7 @@ it. It is reported, never judged: no run is refused or flagged for its value.
   counts, so the share is 0 at iteration 0, where everyone chooses. Because each traveller's taste is fixed for the
   run, its choice at given costs is fixed too, and the share is an exact count made with the choose stage's own
   choice, not an estimate. It falls toward 0 as the run settles: at the fixed point of its iterations, for the sets it
-  has found, the times a loading gives are the times the next choice reads, and nobody would change.
+  has found, each loading gives back the times the choice before it read, and nobody would change.
 
 The column of the other model is empty (null).
 

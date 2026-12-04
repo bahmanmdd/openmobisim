@@ -45,7 +45,7 @@ pub struct Iteration {
     /// pick at these costs. Those offered hold the logit's choice at these costs and never count,
     /// so the share is 0 at iteration 0, where everyone chooses on the information it has. It
     /// falls toward 0 as the run settles: at the fixed point of its iterations, for the sets it
-    /// has found, the costs a loading gives are those the next choice reads, and nobody would
+    /// has found, each loading gives back the costs the choice before it read, and nobody would
     /// change. The logit puts a share of travellers on an alternative that is not their
     /// lowest-cost one, so the gap does not reach 0 and this share is the measure. `NaN` under
     /// the least-cost choice, where it is not computed: at the equilibrium the routes in use cost

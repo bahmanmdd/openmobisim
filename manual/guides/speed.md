@@ -22,7 +22,7 @@ iterations table gives the seconds of each, per iteration:
 | Column | Stage | What it does |
 |---|---|---|
 | `search_s` | search | finds routes: for cars at every iteration, on the travel times of the last loading; for bikes, walkers and public transport at the first iteration only, since their times never change |
-| `choose_s` | choose | each traveller offered a new choice takes one alternative of its set |
+| `choose_s` | choose | each traveller offered a new choice takes one alternative of its set; under the logit, each one not offered is asked which it would take (the share who would change) |
 | `load_s` | load | moves every car, bike and walker along its route, link by link |
 | `measure_s` | measure | prices every car route of every set again on the new travel times |
 | `assess_s` | assess | computes the iteration's row: the mean, the counts, the shares |
