@@ -118,9 +118,11 @@ clock, null where there is no value:
   `without_stop` (UInt64), `offered_share`, `switch_share`, `found_share`, `would_change_share`,
   `gap` (Float64, nullable), `search_s`, `choose_s`, `load_s`, `measure_s`, `assess_s`
   (Float64). `would_change_share` is, under the logit, the share of trips with an alternative
-  that the logit, choosing again over their own set at the costs the iteration measured, would
-  put on another alternative than the one they hold (0 at the fixed point of the iterations),
-  null under the least-cost choice; `gap` is the relative duality gap under the least-cost
+  that would have changed alternative had they been offered a new choice in the iteration: of
+  those not offered, the ones the logit, choosing over their own set at the costs the
+  iteration's choice read, would put on another alternative than the one they hold (0 at
+  iteration 0, where everyone chooses, and at the fixed point of the iterations), null under the
+  least-cost choice; `gap` is the relative duality gap under the least-cost
   choice, null under the logit. Under the least-cost choice the routes in use cost the same at
   the equilibrium, so the share of travellers not on their lowest-cost alternative does not
   settle, and the gap, which weighs each traveller by what it would save, is the measure. Under

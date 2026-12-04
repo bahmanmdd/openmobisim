@@ -1,12 +1,10 @@
 //! Stage 5, assess: the iteration's measures, reported; and the stopping rule.
 
-use openmobisim_choice::cost::ChoiceError;
 use openmobisim_types::mode::Mode;
 use openmobisim_types::reduce::fixed_order_map_sum;
-use rayon::prelude::*;
 
 use crate::alternative::Alternative;
-use crate::choose::{Model, choice};
+use crate::choose::Counts;
 use crate::context::Context;
 use crate::load::Realised;
 use crate::parameters::ChoiceModel;
@@ -38,13 +36,17 @@ pub struct Iteration {
     /// The share of trips with an alternative for which this iteration's search found one
     /// cheaper, without the path-size term, than every alternative of its mode in their set.
     pub found_share: f64,
-    /// Under the logit, the share of trips with an alternative that the logit, choosing again
-    /// over their own set at the costs this iteration measured, the set as it stands after this
-    /// iteration, would put on another alternative than the one they hold: one that their own
-    /// random numbers, fixed for the run, no longer pick at these costs. The next iteration's
-    /// choice reads the same unless its search adds an alternative first. 0 means
-    /// that nobody would change: the run is at the fixed point of its iterations, for the sets it
-    /// has found. The logit puts a share of travellers on an alternative that is not their
+    /// Under the logit, the share of trips with an alternative that would have changed
+    /// alternative had they been offered a new choice in this iteration: of those not offered,
+    /// the ones for which the logit, choosing over their own set at the costs this iteration's
+    /// choice read (free flow and the timetable at iteration 0, then the costs the last iteration
+    /// measured, over the set as this iteration's search left it), would take another alternative
+    /// than the one they hold: one that their own random numbers, fixed for the run, no longer
+    /// pick at these costs. Those offered hold the logit's choice at these costs and never count,
+    /// so the share is 0 at iteration 0, where everyone chooses on the information it has. It
+    /// falls toward 0 as the run settles: at the fixed point of its iterations, for the sets it
+    /// has found, each loading gives back the costs the choice before it read, and nobody would
+    /// change. The logit puts a share of travellers on an alternative that is not their
     /// lowest-cost one, so the gap does not reach 0 and this share is the measure. `NaN` under
     /// the least-cost choice, where it is not computed: at the equilibrium the routes in use cost
     /// the same, so the share of travellers not on their lowest-cost alternative does not settle.
@@ -83,48 +85,18 @@ fn with_alternative(sets: &[Vec<Alternative>]) -> u64 {
     sets.iter().filter(|s| !s.is_empty()).count() as u64
 }
 
-/// How many trips the model, choosing again over their own set at the costs the sets hold now,
-/// would put on another alternative than the one they hold. It is the choose stage's own choice
-/// ([`choice`]), whose result is fixed for given costs and a given set, so this is a count, not
-/// an estimate. Each trip's choice is made on its own, in parallel; the first refusal in trip
-/// order is returned.
-fn would_change(
-    ctx: &Context<'_>,
-    model: &Model,
-    sets: &[Vec<Alternative>],
-    chosen: &[Option<u32>],
-) -> Result<u64, ChoiceError> {
-    let changes: Vec<Result<bool, ChoiceError>> = (0..sets.len())
-        .into_par_iter()
-        .map(|i| match chosen[i] {
-            Some(held) => Ok(choice(ctx, model, i, &sets[i])? != held),
-            None => Ok(false),
-        })
-        .collect();
-    changes.into_iter().try_fold(0, |n, changed| Ok(n + u64::from(changed?)))
-}
-
-/// The assess stage's measures, from the counts of the search and the choice (offered, switched)
-/// and the loading's outcome. The stage seconds are the caller's.
-///
-/// # Errors
-///
-/// Under the logit, as the model's choice (a cost that is not finite), read again for the
-/// share that would change.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "the stage reads what each of the four before it gave"
-)]
+/// The assess stage's measures, from the count of the search, the choose stage's counts (offered,
+/// switched, and under the logit those not offered who would have changed) and the loading's
+/// outcome. The stage seconds are the caller's.
 pub(crate) fn assess(
     ctx: &Context<'_>,
-    model: &Model,
     sets: &[Vec<Alternative>],
     chosen: &[Option<u32>],
     realised: &Realised,
     iteration: u32,
     found: u64,
-    (offered, switches): (u64, u64),
-) -> Result<Iteration, ChoiceError> {
+    counts: &Counts,
+) -> Iteration {
     let n = (0..ctx.trip_count()).filter(|&i| ctx.runs(i)).count() as u64;
     let counted = with_alternative(sets);
     let finished = realised.finished.iter().filter(|&&f| f).count() as u64;
@@ -134,7 +106,7 @@ pub(crate) fn assess(
     });
     // Each model reports the one measure that can reach 0 (the field documentation).
     let (would_change_share, gap) = match ctx.parameters.choice {
-        ChoiceModel::Logit => (share(would_change(ctx, model, sets, chosen)?, counted), f64::NAN),
+        ChoiceModel::Logit => (share(counts.would_change, counted), f64::NAN),
         ChoiceModel::Deterministic => (f64::NAN, duality_gap(ctx, sets, chosen, &indices)),
     };
     let without_transit = (0..ctx.trip_count())
@@ -149,7 +121,7 @@ pub(crate) fn assess(
                 && (ctx.demand.access(trip).is_empty() || ctx.demand.egress(trip).is_empty())
         })
         .count() as u64;
-    Ok(Iteration {
+    Iteration {
         iteration,
         mean_trip_time: time_sum / share(finished, 1),
         finished,
@@ -157,13 +129,13 @@ pub(crate) fn assess(
         without_alternative: n - counted,
         without_transit,
         without_stop,
-        offered_share: share(offered, counted),
-        switch_share: share(switches, counted),
+        offered_share: share(counts.offered, counted),
+        switch_share: share(counts.switches, counted),
         found_share: share(found, counted),
         would_change_share,
         gap,
         stage_seconds: [0.0; 5],
-    })
+    }
 }
 
 /// The relative duality gap over `indices`: the sum of the chosen alternatives' costs less the

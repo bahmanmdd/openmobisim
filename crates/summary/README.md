@@ -45,8 +45,10 @@ same title gives the same bytes. Every number a test reads carries a `data-k` na
   switched %, offered %, found cheaper %, would change %, unfinished trips, duality gap %), and which of
   the stopping rule and the iteration cap ended the run (or that the record does not say, for a
   record without `stopped_by_rule`). Would change is, under the logit, the share of the trips
-  with an alternative that the logit, choosing again at the costs the iteration measured, would
-  put on another alternative than the one they hold; the duality gap is reported under the
+  with an alternative that would have changed alternative had they been offered a new choice in
+  the iteration: of those not offered, the ones the logit, choosing at the costs the iteration's
+  choice read, would put on another alternative than the one they hold (0 at iteration 0, where
+  everyone chooses); the duality gap is reported under the
   least-cost choice. Each is reported, never judged, and the one a model does not report shows
   as `—`, as every missing value of the page does. Under the least-cost choice the routes in use
   cost the same at the equilibrium, so the share of travellers not on their lowest-cost

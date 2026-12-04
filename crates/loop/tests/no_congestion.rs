@@ -41,8 +41,8 @@
 //! method of successive averages) and at the default `a = 0.75`.
 //!
 //! Who would change: after its first choice no traveller's costs change and its random numbers
-//! are fixed for the run, so the model, choosing again over its set at the costs just measured,
-//! picks the alternative it holds. The share that would change is exactly 0 at every iteration
+//! are fixed for the run, so the model, choosing over its set at the costs any iteration's choice
+//! reads, picks the alternative it holds. The share that would change is exactly 0 at every iteration
 //! (by hand, not a tolerance). The gap is not a number at every iteration: under the logit it is
 //! not reported.
 //!

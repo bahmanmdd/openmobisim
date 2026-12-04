@@ -49,7 +49,7 @@
 //! sampler fails once in a thousand seeds), as `no_congestion.rs` does.
 //!
 //! Who would change: no cost ever changes and each traveller's random numbers are fixed for the
-//! run, so the model, choosing again over its set at the costs just measured, picks the
+//! run, so the model, choosing over its set at the costs any iteration's choice reads, picks the
 //! alternative it holds: the share that would change is exactly 0 at every iteration, at the
 //! default nest scale (by hand, not a tolerance). The gap is not a number at every iteration:
 //! under the logit it is not reported.

@@ -156,8 +156,8 @@ Explained on [The iteration](iteration.md).
   the departure period farthest from theory is about 2 s from it.
 - **The distance to equilibrium is reported, never judged.** The share who would change (logit) and the duality gap
   (least-cost choice) are in every row of the iterations table; no value of either stops or fails a run.
-- **The distance is over the sets found.** A share who would change of 0 means that nobody would change among the
-  alternatives the search found, not among all routes of the network.
+- **The distance is over the sets found.** The share who would change counts a traveller only when another
+  alternative of its own set, found by the search, would be its choice, not another route of the network.
 - **The settled state depends on the step exponent**, because the sets grow by the search at the costs each iteration
   meets, so another step exponent can settle at another state.
 - **The mean trip time the rule reads is over finished trips**; with unfinished trips, two iterations' means are over

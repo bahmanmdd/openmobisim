@@ -147,21 +147,26 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   choice it is the gap `Σ (c_taken − c_least) / Σ c_least` over the sets at the measured costs,
   and the share that would change is `NaN`, never computed. Under the logit it is the share that
   would change, and the gap is `NaN`. The share that would change is, of the trips with an
-  alternative, those for which the logit's choice over their own set, at the costs this
-  iteration measured and the set as it stands after this iteration, is not the alternative they
-  hold; the next iteration's choice reads the same unless its search adds an alternative first.
-  A traveller's choice at given costs is fixed: it takes the nest (a mode) of greatest inclusive
+  alternative, those that would have changed alternative had they been offered a new choice in
+  this iteration: of those not offered, the ones for which the logit's choice over their own
+  set, at the costs this iteration's choice read (free flow and the timetable at iteration 0,
+  then the costs the last iteration measured) and the set as this iteration's search left it,
+  is not the alternative they hold. It is counted in the choose stage, with the choice that
+  stage makes; a traveller offered holds the logit's choice at those costs and never counts, so
+  the share is 0 at iteration 0, where everyone chooses on the information it has. The gap is
+  counted after the loading, at the costs it gives. A traveller's choice at given costs is
+  fixed: it takes the nest (a mode) of greatest inclusive
   value times the nest scale μ plus that nest's random number, then in it the alternative of
   greatest `−cost / μ` plus the alternative's own random number, each random number drawn once
-  per traveller for the whole run (`crates/choice/README.md`). So
-  the share is a count, made with the choose stage's own choice, not an estimate; when it is 0
-  nobody would change and the run is at the fixed point of its iterations, for the sets it has
-  found. Why each model has its own measure: under the least-cost choice the routes in use cost
-  the same at the equilibrium, so the share of travellers not on their lowest-cost alternative
-  does not settle, and the gap, which weighs each traveller by what it would save, is the
-  measure; under the logit the model puts a share of travellers on an alternative that is not
-  their lowest-cost one, so the gap does not reach zero, and the share who would change is the
-  measure.
+  per traveller for the whole run (`crates/choice/README.md`). So the share is a count, made
+  with the choose stage's own choice, not an estimate. It falls toward 0 as the run settles: at
+  the fixed point of the iterations, for the sets it has found, each loading gives back the
+  costs the choice before it read, and nobody would change. Why each model has its own measure:
+  under the least-cost choice the routes in use cost the same at the equilibrium, so the share
+  of travellers not on their lowest-cost alternative does not settle, and the gap, which weighs
+  each traveller by what it would save, is the measure; under the logit the model puts a share
+  of travellers on an alternative that is not their lowest-cost one, so the gap does not reach
+  zero, and the share who would change is the measure.
 - **Stop** after an iteration when its found share is at most 0.5 % and the range of the last
   five mean trip times, greatest less least, is at most 0.3 % of the latest (never while one of
   the five has no finished trip); not before `iteration_floor` iterations have run; always at
@@ -340,11 +345,12 @@ change under the logit: exactly 0 at every iteration where no cost changes, with
 (`tests/no_congestion.rs`, `tests/two_journeys_and_a_bike.rs`); under the least cost on the two
 routes of test 3, the gap against the identity above within 1e-12, and the share that would
 change `NaN`, at each of iterations 0 to 9 (`tests/two_routes.rs`); car against bike behind the
-bottleneck, by hand: after iteration 0, the mean over departure time of the free-flow car share
-less the car share at the delay met, 0.52461, within 4 binomial standard deviations of 0.004633;
-after iteration 1, with a tenth more trips without an alternative and travellers moving both
-from the car to the bike and from the bike to the car, 0.26231 within 4 of 0.004184
-(`tests/bottleneck_mode_choice.rs`); two car routes, one
+bottleneck: after iteration 0, exactly 0, everyone having just chosen; after iteration 1, with a
+tenth more trips without an alternative, by hand, the car holders not offered who would take the
+bike at the costs iteration 0 measured, `1 − σ` times the mean over departure time of the
+free-flow car share less the car share at the delay met: 0.26231 within 4 binomial standard
+deviations of 0.004184 at `σ = 1/2`, and 0.21268 within 4 of 0.003903 at the default
+`σ = 2^−0.75` (`tests/bottleneck_mode_choice.rs`); two car routes, one
 behind a bottleneck, in one car nest at μ = 0.5, path sizes 0.625 and 0.75: the third hour's
 share on the bottleneck's route against capacity over demand, 1/3, and its trip against the
 steady state by hand, 273.25 s (`tests/bottleneck_route_choice.rs`; release only, skipped by
