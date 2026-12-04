@@ -554,114 +554,90 @@ fn a_run_at_another_time_coefficient_is_refused_by_the_tolerance() {
     assert!((time - STEADY_CAR_S).abs() > 4.0 * third_hour_time_sd(SCALE), "and is refused");
 }
 
-/// Who would change after iteration 0, by hand, at once the population (10 800 travellers, one
-/// a second for three hours).
+/// Who would change after iteration 0, at once the population (10 800 travellers, one a second
+/// for three hours): nobody, exactly.
 ///
-/// At iteration 0 everyone chooses at free flow. A traveller's choice compares its two costs
-/// with random numbers fixed for the run: it takes the car when `ε_car − ε_bike`, a logistic
-/// number of its own, exceeds the cost difference, that is when its own uniform number
-/// `u = 1 − F(ε_car − ε_bike)` (`F` the logistic distribution function) is below the logit car
-/// share at those costs. At free flow the car share is
-/// `p0 = 1 / (1 + exp((144 − 360) / 600)) = 0.58904`, so the travellers with `u < p0` take the
-/// car. The cars join the bottleneck at the rate `q p0` against its capacity `c = q / 3`: the
-/// queue grows along departure time at `(q / c) p0 − 1 = 3 p0 − 1 = 0.76712` seconds per
-/// second, and a car departing at `t` meets the delay `w(t) = 0.76712 t`. The measure stage
-/// prices every traveller's car, taken or not, at the delay behind the cars that entered before
-/// it, the point queue's own expression (no bin is read: `openmobisim-loading`'s link times), so
-/// a bike holder reads `w(t)` too. At that delay the logit car share is
-/// `p(w) = 1 / (1 + exp((144 + w − 360) / 600))`, at most `p0`. A car holder (`u < p0`) would
-/// change exactly when `u ≥ p(w(t))`; a bike holder (`u ≥ p0 ≥ p(w(t))`) never, the car having
-/// only become costlier. A traveller's `u` is independent of the queue ahead of it (its own car
-/// is never ahead of it), so the share that would change has the mean
-/// `Σ_i (p0 − p(w(t_i))) / N` over the `N = 10 800` departures `t_i = 0, 1, …, 10 799` s:
-/// 0.52461, and the binomial standard deviation `√(Σ_i π_i (1 − π_i)) / N`, `π_i = p0 − p(w(t_i))`:
-/// 0.004633.
+/// At iteration 0 every traveller holds nothing and chooses, car or bike, at free flow: the costs
+/// it knows. The share who would change counts, of the travellers not offered a new choice in
+/// the iteration, those whose choice at the costs that choice read would differ from the one
+/// they hold; at iteration 0 everyone is offered, so the share is 0 to the bit. The loading that
+/// follows builds a queue that grows at `3 p0 − 1 = 0.76712` seconds per second of departure
+/// (`p0 = 1 / (1 + exp((144 − 360) / 600)) = 0.58904`, the free-flow car share); counted at the
+/// costs it gives, about 52 % of the travellers, all of them car holders, would take the bike:
+/// this share does not read those costs, which are not the information the travellers chose with.
 ///
-/// The queue is itself random (each traveller's car is a draw), so the delays met scatter about
-/// `w(t)`, most where `p(w)` still changes, in the first quarter hour. This adds a spread of
-/// about 0.7 of the binomial standard deviation: a replay of the point queue over 3 000 draws of
-/// the travellers' numbers (a Python script outside the simulator, the queue of each draw
-/// replayed car by car by `max(t + 144, the car ahead's exit + 3 s)`) gave a total spread of 1.24
-/// binomial standard deviations, its mean 0.004 of them from the hand value. Judged within 4
-/// binomial standard deviations, 3.2 of the total spread.
-///
-/// For bikes: the bike is the alternative whose cost does not change; nobody holding it would
-/// change.
+/// For bikes: the bike holders, like the car holders, chose at the costs they knew; none counts.
 #[test]
-fn after_iteration_0_the_share_that_would_change_is_the_hand_value_within_sampling_error() {
+fn after_iteration_0_nobody_would_change() {
     let (net, rows, dem) = street_and_path(1, false);
-    let n = rows.len();
-    assert_eq!(n, DEMAND_S as usize, "one traveller a second");
-    let p = |w: f64| 1.0 / (1.0 + ((CAR_S + w - BIKE_S) / 600.0).exp());
-    let p0 = p(0.0);
-    let rate = (RATIO * p0) - 1.0;
-    let by_hand: Vec<f64> = (0..n).map(|t| p0 - p(rate * t as f64)).collect();
-    let want = by_hand.iter().sum::<f64>() / n as f64;
-    let sd = by_hand.iter().map(|x| x * (1.0 - x)).sum::<f64>().sqrt() / n as f64;
-    assert!((p0 - 0.58904).abs() < 5e-6 && (rate - 0.76712).abs() < 5e-6, "{p0}, {rate}");
-    assert!((want - 0.52461).abs() < 5e-6 && (sd - 0.004633).abs() < 5e-7, "{want}, {sd}");
+    assert_eq!(rows.len(), DEMAND_S as usize, "one traveller a second");
     let parameters = Parameters { iteration_cap: 1, ..Parameters::defaults(1) };
     let started = std::time::Instant::now();
     let result = run(&net, &dem, None, (Second(0), Second(6 * 3_600)), &parameters).expect("a run");
     let zero = &result.iterations[0];
     println!(
-        "iteration 0: would change {:.5} against {want:.5} ± {sd:.5} ({:+.2} standard deviations); the run {:.2} s",
+        "iteration 0: would change {} (offered {}); the run {:.2} s",
         zero.would_change_share,
-        (zero.would_change_share - want) / sd,
+        zero.offered_share,
         started.elapsed().as_secs_f64()
     );
     assert!(
-        (zero.would_change_share - want).abs() <= 4.0 * sd,
-        "would change {} against {want} ± 4 × {sd}",
+        zero.would_change_share.to_bits() == 0.0_f64.to_bits(),
+        "would change {} at iteration 0",
         zero.would_change_share
     );
 }
 
-/// Who would change after iteration 1, by hand, at the step exponent `a`: travellers move both
-/// ways, from more than one mode, and a tenth more trips have no alternative. The case of the test
-/// above at once the population (one traveller a second for three hours, `N = 10 800`, `u` each
-/// traveller's own uniform number, `p(w)`, `p0` and `w0(t) = 0.76712 t` as there), plus 1 080
-/// trips open to transit alone, one every 10 s, which without a timetable have no alternative:
-/// they are not in the share, which is over the 10 800 trips with an alternative. Transit's ends
-/// are linked by walking, so the network holds a walk-only link 10 km aside, which no car or bike
-/// reaches.
+/// Who would change after iteration 1, by hand, at the step exponent `a`. The case of the test
+/// above at once the population (one traveller a second for three hours, `N = 10 800`, `p(w)` the
+/// car share at the delay `w`, `p0 = p(0) = 0.58904`), plus 1 080 trips open to transit alone,
+/// one every 10 s, which without a timetable have no alternative: they are not in the share,
+/// which is over the 10 800 trips with an alternative. Transit's ends are linked by walking, so
+/// the network holds a walk-only link 10 km aside, which no car or bike reaches.
 ///
-/// Iteration 1. Each traveller is offered a new choice with probability `σ = 1 / 2^a`, by a draw
-/// of its own. One not offered keeps its choice of iteration 0, the car when `u < p0`; one
-/// offered chooses at the costs iteration 0 measured, the car when `u < p(w0(t))`. So the car
-/// share of the departures at `t` is `s1(t) = (1 − σ) p0 + σ p(w0(t))`, and the queue met by a
-/// car departing at `t` follows `dw1/dt = (q / c) s1(t) − 1 = 3 s1(t) − 1` while it is above 0
-/// (else it stays at 0), `w1(0) = 0`. The test integrates this by steps of 0.01 s.
+/// A traveller's choice compares its two costs with random numbers fixed for the run: it takes
+/// the car when its own uniform number `u` is below the logit car share at those costs. At
+/// iteration 0 everyone chooses at free flow, so the car holders are those with `u < p0`; the
+/// cars join the bottleneck at the rate `q p0` against its capacity `c = q / 3`, so the car of a
+/// traveller departing at `t` meets the delay `w0(t) = (3 p0 − 1) t = 0.76712 t`, and the measure
+/// stage prices every traveller's car at it, taken or not (the delay behind the cars that
+/// entered before it, the point queue's own expression).
 ///
-/// Who would change at the costs iteration 1 measured, `p1(t) = p(w1(t))`:
-/// - not offered, holding the car when `u < p0`: since `w1 ≥ 0`, `p1 ≤ p0`, and those with `u`
-///   between `p1` and `p0` would move from the car to the bike;
-/// - offered, holding the car when `u < p(w0(t))`: those with `u` between `p(w0(t))` and `p1`
-///   would move, from the bike to the car where the queue shrank (`w1 < w0`, most of the
-///   departures), from the car to the bike where it grew.
+/// Iteration 1 reads those costs. Its search adds nothing (the street is the one car route, and
+/// bikes are searched at iteration 0 only). Each traveller is offered a new choice with
+/// probability `σ = 1 / 2^a`, by a draw of its own; one offered takes the car when
+/// `u < p(w0(t))` and holds the logit's choice at these costs, so it never counts. One not
+/// offered keeps its choice of iteration 0 and would have changed had it been offered when its
+/// choice at these costs differs: a car holder (`u < p0`) when `u ≥ p(w0(t))`; a bike holder
+/// (`u ≥ p0 ≥ p(w0(t))`) never, its car having only become costlier. So a traveller departing
+/// at `t` counts with probability `π(t) = (1 − σ) (p0 − p(w0(t)))`, independent of the queue
+/// ahead of it (its own car is never ahead of it); the share has the mean `Σ_t π(t) / N` and the
+/// binomial standard deviation `√(Σ_t π (1 − π)) / N`.
 ///
-/// So a traveller departing at `t` would change with probability
-/// `π(t) = (1 − σ) (p0 − p1(t)) + σ |p(w0(t)) − p1(t)|`; the share has the mean `Σ_t π(t) / N`
-/// and the binomial standard deviation `√(Σ_t π (1 − π)) / N`. Each traveller's `u` and its draw
-/// of iteration 1 are independent of the queues ahead of it (its own car is never ahead of it).
-/// The queues themselves are random; a replay of both iterations' point queues car by car over
-/// 1 000 draws of the travellers' numbers (a Python script outside the simulator, as for the test
-/// above) gives the total spread. Judged within 4 binomial standard deviations.
-/// - At `a = 1`, the plain step `σ = 1/2`: the queue of iteration 1 rises to 690 s near
-///   `t = 2 217 s`, where `s1 = 1/3`, then falls at up to 0.116 s per second and is empty from
-///   about `t = 8 960 s`; the share 0.26231, of which 0.19330 are moves from the bike to the car,
-///   ± 0.004184. The replay: a total spread of 1.09 binomial standard deviations, its mean 0.05
-///   of them from the hand value; 4 of them are 3.7 of the total spread. A share taken over every
-///   trip, the 1 080 without an alternative included, would be 0.2385, 5.7 binomial standard
-///   deviations off; one that counted only the moves to the car or only those away from it would
-///   be off by 0.069 or 0.193.
-/// - At the default `a = 0.75`, `σ = 0.5946`: the queue of iteration 1 peaks at 550 s; the share
-///   0.30105, of which 0.27773 are moves from the bike to the car, ± 0.004333. The replay: a total
-///   spread of 1.11 binomial standard deviations, its mean 0.01 of them from the hand value; 4 of
-///   them are 3.6 of the total spread.
+/// The queue of iteration 0 is itself random (each traveller's car is a draw), so the delays met
+/// scatter about `w0(t)`. For the same count at iteration 0's costs over every traveller (the
+/// mean `Σ_t (p0 − p(w0(t))) / N = 0.52461`, binomial standard deviation 0.004633), a replay of
+/// the point queue over 3 000 draws of the travellers' numbers (a Python script outside the
+/// simulator, each draw's queue replayed car by car by `max(t + 144, the car ahead's exit + 3 s)`)
+/// gave a total spread of 1.24 binomial standard deviations, so the queue adds 0.0034. Here it
+/// enters times `1 − σ`. Judged within 4 binomial standard deviations.
+/// - At `a = 1`, the plain step `σ = 1/2`: the share 0.26231 ± 0.004184; with the queue's part,
+///   a total spread of 1.08 binomial standard deviations, so 4 of them are 3.7 of the total
+///   spread. A share taken over every trip, the 1 080 without an alternative included, would be
+///   0.2385, 5.7 binomial standard deviations off. The same share counted at the costs
+///   iteration 1's own loading gives has the same mean at this step, by an identity (the queue of
+///   iteration 1 stays below that of iteration 0, so the moves of those offered and of those not
+///   offered sum to `(1 − σ)(p0 − p(w0))` when `σ = 1/2`); the default step's test separates
+///   the two.
+/// - At the default `a = 0.75`, `σ = 0.5946`: the share 0.21268 ± 0.003903; a total spread of
+///   1.06 binomial standard deviations, 4 of them 3.8 of the total spread. Over every trip it
+///   would be 0.1933, 4.95 binomial standard deviations off. Counted at the costs iteration 1's
+///   own loading gives, the share would be 0.30105 (by the same kind of hand derivation, with
+///   that loading's queue integrated), about 23 binomial standard deviations off.
 ///
-/// For bikes: the bike holders who would take the car are most of the share.
-fn would_change_after_iteration_1(a: f64, (share, binomial_sd, to_car_share): (f64, f64, f64)) {
+/// For bikes: the bike holders not offered never count; those who count move from the car to the
+/// bike.
+fn would_change_after_iteration_1(a: f64, (share, binomial_sd): (f64, f64)) {
     let (net, mut rows, _) = street_and_path(1, true);
     let n = rows.len();
     assert_eq!(n, DEMAND_S as usize, "one traveller a second");
@@ -676,36 +652,15 @@ fn would_change_after_iteration_1(a: f64, (share, binomial_sd, to_car_share): (f
     }));
     let dem = Demand::build(&rows, &["default".to_string()], &net, None, Metres(1_500.0))
         .expect("a demand");
-    // The hand value: the queue of iteration 1 by steps of 0.01 s, read at each whole second.
     let sigma = 2.0_f64.powf(-a);
     let p = |w: f64| 1.0 / (1.0 + ((CAR_S + w - BIKE_S) / 600.0).exp());
     let (p0, rate) = (p(0.0), RATIO * p(0.0) - 1.0);
-    let mut w1 = vec![0.0; n];
-    let mut w = 0.0_f64;
-    for (t, slot) in w1.iter_mut().enumerate() {
-        *slot = w;
-        for step in 0..100 {
-            let at = t as f64 + f64::from(step) / 100.0;
-            let s1 = (1.0 - sigma) * p0 + sigma * p(rate * at);
-            w = (w + (RATIO * s1 - 1.0) / 100.0).max(0.0);
-        }
-    }
-    let pi: Vec<f64> = (0..n)
-        .map(|t| {
-            let (pw0, p1) = (p(rate * t as f64), p(w1[t]));
-            (1.0 - sigma) * (p0 - p1) + sigma * (pw0 - p1).abs()
-        })
-        .collect();
-    let to_car = (0..n).map(|t| (p(w1[t]) - p(rate * t as f64)).max(0.0) * sigma).sum::<f64>();
+    assert!((p0 - 0.58904).abs() < 5e-6 && (rate - 0.76712).abs() < 5e-6, "{p0}, {rate}");
+    let pi: Vec<f64> = (0..n).map(|t| (1.0 - sigma) * (p0 - p(rate * t as f64))).collect();
     let want = pi.iter().sum::<f64>() / n as f64;
     let sd = pi.iter().map(|x| x * (1.0 - x)).sum::<f64>().sqrt() / n as f64;
-    println!(
-        "by hand at step exponent {a}: the queue of iteration 1 peaks at {:.1} s; would change {want:.5} ± {sd:.6}, of which bike to car {:.5}",
-        w1.iter().copied().fold(0.0, f64::max),
-        to_car / n as f64
-    );
+    println!("by hand at step exponent {a}: would change {want:.5} ± {sd:.6}");
     assert!((want - share).abs() < 5e-5 && (sd - binomial_sd).abs() < 5e-6, "{want}, {sd}");
-    assert!((to_car / n as f64 - to_car_share).abs() < 5e-5, "{to_car}");
     let parameters = Parameters { iteration_cap: 2, step_exponent: a, ..Parameters::defaults(1) };
     let started = std::time::Instant::now();
     let result = run(&net, &dem, None, (Second(0), Second(6 * 3_600)), &parameters).expect("a run");
@@ -726,8 +681,8 @@ fn would_change_after_iteration_1(a: f64, (share, binomial_sd, to_car_share): (f
 
 /// The case above at `a = 1`, the plain step 1/2 at iteration 1.
 #[test]
-fn after_iteration_1_travellers_would_change_both_ways_and_the_share_is_the_hand_value() {
-    would_change_after_iteration_1(1.0, (0.26231, 0.004184, 0.19330));
+fn after_iteration_1_at_the_plain_step_the_share_that_would_change_is_the_hand_value() {
+    would_change_after_iteration_1(1.0, (0.26231, 0.004184));
 }
 
 /// The case above at the default step exponent, 0.75: the step `2^−0.75` at iteration 1.
@@ -735,5 +690,5 @@ fn after_iteration_1_travellers_would_change_both_ways_and_the_share_is_the_hand
 fn after_iteration_1_at_the_default_step_the_share_that_would_change_is_the_hand_value() {
     let a = Parameters::defaults(1).step_exponent;
     assert!(a.to_bits() == 0.75_f64.to_bits(), "the default step exponent {a}");
-    would_change_after_iteration_1(a, (0.30105, 0.004333, 0.27773));
+    would_change_after_iteration_1(a, (0.21268, 0.003903));
 }

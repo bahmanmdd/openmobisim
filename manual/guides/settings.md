@@ -96,11 +96,11 @@ changed with them. The last row of each run's iterations table reads:
 
 | Run | Iterations | Mean trip time of the finished trips (min) | Unfinished trips | Travellers who would change their choice (%) |
 |---|---|---|---|---|
-| `my-run` (cap 50) | 17 | 18.94 | 0 | 3.4 |
-| `my-run-5` (cap 5) | 5 | 19.68 | 256 | 10.5 |
+| `my-run` (cap 50) | 17 | 18.94 | 0 | 3.2 |
+| `my-run-5` (cap 5) | 5 | 19.68 | 256 | 9.3 |
 
-A run stopped this early is far from settled: one traveller in ten would still change, and 256 travellers do not reach
-their door within the window. What these columns measure is in [The iteration](../concepts/iteration.md).
+A run stopped this early is far from settled: 9.3 % of the travellers would still change, and 256 travellers do not
+reach their door within the window. What these columns measure is in [The iteration](../concepts/iteration.md).
 
 ## The rules
 

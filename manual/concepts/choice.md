@@ -208,10 +208,10 @@ taken. Three properties follow:
   between alternatives by chance.
 - **Two runs with the same seed, inputs and program on the same platform give identical results**, at any number of
   threads. [Reproducibility](reproducibility.md) gives the whole account.
-- **The share of travellers who would change is a count, not an estimate.** After an iteration, the simulator asks
-  for each traveller whether its fixed taste, at the costs just measured, still picks the alternative it holds. When
-  no traveller would change, the run is at the fixed point of its iterations, for the sets it has found (see [The
-  iteration](iteration.md)).
+- **The share of travellers who would change is a count, not an estimate.** At each iteration's choice, the
+  simulator asks for each traveller not offered a new choice whether its fixed taste, at the costs that choice read,
+  still picks the alternative it holds. The share is 0 at iteration 0, where everyone chooses, and falls toward 0 as
+  the run nears the fixed point of its iterations, for the sets it has found (see [The iteration](iteration.md)).
 
 **Who chooses at each iteration.** At iteration 0 every traveller chooses. At later iterations only a share of the
 travellers is offered a new choice, a share that falls with the iteration number; a traveller who is offered takes

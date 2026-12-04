@@ -197,7 +197,7 @@ Each iteration writes one row of the iterations table (`iterations.parquet`; eve
 | The offered share | `offered_share` | The share of trips offered a new choice in this iteration (1 at iteration 0) |
 | The switch share | `switch_share` | The share of trips that changed alternative in this iteration's choice |
 | The found share | `found_share` | The share of trips for which this iteration's search found an alternative cheaper than every one of its mode in their set (1 at iteration 0, where every first alternative counts) |
-| The share who would change | `would_change_share` | Under the logit only: the share of trips for which the logit, choosing again over their own set at the costs this iteration measured, would take another alternative than the one they hold |
+| The share who would change | `would_change_share` | Under the logit only: the share of trips that would have changed alternative had they been offered a new choice in this iteration: of those not offered, the ones for which the logit, choosing over their own set at the costs this iteration's choice read, would take another alternative than the one they hold (0 at iteration 0) |
 | The duality gap | `gap` | Under the least-cost choice only: how much more the travellers pay than they would on the cheapest alternative of their sets, as a share (below) |
 | The computation time | `search_s`, `choose_s`, `load_s`, `measure_s`, `assess_s` | The seconds each stage took |
 
@@ -216,10 +216,15 @@ it. It is reported, never judged: no run is refused or flagged for its value.
   constants can cause. The share who would change is not the measure here: at the equilibrium the routes in
   use cost the same, so which of them a traveller holds does not settle.
 - Under the **logit** the measure is the **share who would change**. The model puts a share of travellers on an
-  alternative that is not their cheapest, so the duality gap does not reach zero. Because each traveller's taste is fixed for
-  the run, its choice at given costs is fixed too, and the share is an exact count made with the choose stage's own
-  choice, not an estimate. When it is 0, nobody would change, and the run is at the fixed point of its iterations for
-  the sets it has found.
+  alternative that is not their cheapest, so the duality gap does not reach zero. The share is counted at the moment
+  of the choice, on the information the travellers choose with: of the travellers not offered a new choice in the
+  iteration, those whose choice at the costs that choice read (free-flow times and the timetable at iteration 0, then
+  the times the last loading gave) would differ from the alternative they hold. They are the travellers who would have
+  changed had they been asked. A traveller offered a new choice holds the model's choice at those costs and never
+  counts, so the share is 0 at iteration 0, where everyone chooses. Because each traveller's taste is fixed for the
+  run, its choice at given costs is fixed too, and the share is an exact count made with the choose stage's own
+  choice, not an estimate. It falls toward 0 as the run settles: at the fixed point of its iterations, for the sets it
+  has found, the times a loading gives are the times the next choice reads, and nobody would change.
 
 The column of the other model is empty (null).
 
@@ -268,7 +273,7 @@ All are keywords of `run`, or keys under `[parameters]` of a settings file. Thei
 
 ## An example: the Delft case
 
-% src: a run of the Delft case (doi:10.5281/zenodo.24585967) with every parameter at its default; the rule above applied by hand; the same case run with `iteration_cap = 1` (the 18 049 trips); crates/loop/src/assess.rs (the share who would change)
+% src: a run of the Delft case (doi:10.5281/zenodo.24585967) with every parameter at its default; the rule above applied by hand; crates/loop/src/choose.rs (the share who would change)
 
 The iterations table of the run of the Delft case made on [What a run gives](outputs.md). The tables are Parquet files; reading them in Python needs a Parquet reader, for instance pandas with pyarrow
 (`pip install pandas pyarrow`); the guide [Reading the results](../guides/results.md) explains it in full.
@@ -284,50 +289,49 @@ for r in rows:
 ```
 
 ```text
-0 1282.0 4689 100.0 0.00 100.00 0.83
-1 959.5 0 59.2 18.76 34.52 14.33
-2 906.1 0 43.5 8.75 15.73 13.69
-3 878.3 0 35.4 5.74 9.88 11.68
-4 868.7 0 30.2 3.78 2.49 9.30
-5 865.9 0 26.3 2.71 1.81 7.65
-6 866.3 0 23.2 1.94 1.84 6.50
-7 864.3 0 21.3 1.47 0.73 5.60
-8 865.4 0 19.5 1.08 0.52 4.90
-9 865.5 0 17.7 0.96 0.55 4.34
-10 865.2 0 16.6 0.68 0.36 3.89
+0 1282.0 4689 100.0 0.00 100.00 0.00
+1 959.5 0 59.2 18.76 34.52 12.78
+2 906.1 0 43.5 8.75 15.73 11.37
+3 878.3 0 35.4 5.74 9.88 10.87
+4 868.7 0 30.2 3.78 2.49 8.75
+5 865.9 0 26.3 2.71 1.81 7.17
+6 866.3 0 23.2 1.94 1.84 6.24
+7 864.3 0 21.3 1.47 0.73 5.37
+8 865.4 0 19.5 1.08 0.52 4.78
+9 865.5 0 17.7 0.96 0.55 4.20
+10 865.2 0 16.6 0.68 0.36 3.84
 ```
 
 | Iteration | Mean trip time of finished trips (s) | Unfinished trips | Offered a new choice (% of trips) | Switched (% of trips) | Found a cheaper alternative (% of trips) | Would change (% of trips) |
 |---|---|---|---|---|---|---|
-| 0 | 1 282.0 | 4 689 | 100.0 | 0.00 | 100.00 | 0.83 |
-| 1 | 959.5 | 0 | 59.2 | 18.76 | 34.52 | 14.33 |
-| 2 | 906.1 | 0 | 43.5 | 8.75 | 15.73 | 13.69 |
-| 3 | 878.3 | 0 | 35.4 | 5.74 | 9.88 | 11.68 |
-| 4 | 868.7 | 0 | 30.2 | 3.78 | 2.49 | 9.30 |
-| 5 | 865.9 | 0 | 26.3 | 2.71 | 1.81 | 7.65 |
-| 6 | 866.3 | 0 | 23.2 | 1.94 | 1.84 | 6.50 |
-| 7 | 864.3 | 0 | 21.3 | 1.47 | 0.73 | 5.60 |
-| 8 | 865.4 | 0 | 19.5 | 1.08 | 0.52 | 4.90 |
-| 9 | 865.5 | 0 | 17.7 | 0.96 | 0.55 | 4.34 |
-| 10 | 865.2 | 0 | 16.6 | 0.68 | 0.36 | 3.89 |
+| 0 | 1 282.0 | 4 689 | 100.0 | 0.00 | 100.00 | 0.00 |
+| 1 | 959.5 | 0 | 59.2 | 18.76 | 34.52 | 12.78 |
+| 2 | 906.1 | 0 | 43.5 | 8.75 | 15.73 | 11.37 |
+| 3 | 878.3 | 0 | 35.4 | 5.74 | 9.88 | 10.87 |
+| 4 | 868.7 | 0 | 30.2 | 3.78 | 2.49 | 8.75 |
+| 5 | 865.9 | 0 | 26.3 | 2.71 | 1.81 | 7.17 |
+| 6 | 866.3 | 0 | 23.2 | 1.94 | 1.84 | 6.24 |
+| 7 | 864.3 | 0 | 21.3 | 1.47 | 0.73 | 5.37 |
+| 8 | 865.4 | 0 | 19.5 | 1.08 | 0.52 | 4.78 |
+| 9 | 865.5 | 0 | 17.7 | 0.96 | 0.55 | 4.20 |
+| 10 | 865.2 | 0 | 16.6 | 0.68 | 0.36 | 3.84 |
 
 How to read it:
 
 - **Iteration 0** is the choice on empty roads: 4 689 of the 37 649 trips do not finish within the window, and the mean
   of the others is 1 282 s. Its mean is over fewer trips than the later means, so it is not comparable with them
   ([The loading](loading.md#the-window-and-unfinished-trips)).
-- **The 0.83 % of iteration 0 does not mean the run is near its fixed point.** The share is counted over the sets
-  found so far, and after iteration 0 a set holds one car route, so a traveller can only change mode; 18 049 trips
-  with the car as their only alternative cannot change at all. From iteration 1 the sets hold second car routes and
-  the share shows what is left.
+- **Nobody would change at iteration 0**: everyone has just chosen, on the free-flow times and the timetable. The
+  loading then shows what those choices cost, and iteration 1 reads it, with the car routes its search found at those
+  times: 12.78 % of the trips would have changed had they been offered a new choice there.
 - **The offered share follows the formula**: 59.2 % at iteration 1 and 16.6 % at iteration 10, against
   $1/2^{0.75} = 59.5\ \%$ and $1/11^{0.75} = 16.6\ \%$. Each traveller is drawn independently, so the share
   offered scatters around the formula's value.
 - **The rule stops the run after iteration 10.** Its found share is 0.36 %, at most 0.5 %; and the means of iterations
   6 to 10 lie between 864.3 s and 866.3 s, a range of 2.0 s, which is at most 0.3 % of 865.2 s (2.6 s). After iteration
   9 the first condition failed: its found share was 0.55 %.
-- **The run is near, not at, its fixed point**: at the end 3.89 % of the travellers would still take another alternative
-  if offered a new choice.
+- **The run is near, not at, its fixed point**: at the end 3.84 % of the travellers would still have taken another
+  alternative had they been offered a new choice.
 
 ## For bikes
 

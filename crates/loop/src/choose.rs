@@ -56,8 +56,8 @@ impl Model {
 }
 
 /// The choice of trip `i` over `set`: the model's row. The same at any moment for the same costs
-/// and set (under the logit the traveller's draws are fixed for the run), so the assess stage
-/// reads it too.
+/// and set (under the logit the traveller's draws are fixed for the run), so the count of those
+/// who would have changed reads it too.
 pub(crate) fn choice(
     ctx: &Context<'_>,
     model: &Model,
@@ -132,15 +132,32 @@ fn chance(ctx: &Context<'_>, i: usize, set: &[Alternative], held: u32, iteration
 }
 
 /// A trip's outcome of the choose stage: the alternative it holds after it, whether it was
-/// offered a new choice, whether it changed alternative.
-type Outcome = (Option<u32>, bool, bool);
+/// offered a new choice, whether it changed alternative, and whether, not offered, it would have
+/// changed had it been (counted under the logit only).
+type Outcome = (Option<u32>, bool, bool, bool);
+
+/// The choose stage's three counts: how many travellers changed alternative, how many were
+/// offered a new choice, and under the logit how many of those not offered would have changed
+/// had they been (0 under the least-cost choice, where it is not counted).
+pub(crate) struct Counts {
+    /// Travellers who changed alternative.
+    pub switches: u64,
+    /// Travellers offered a new choice (a traveller holding nothing counts: everyone at
+    /// iteration 0).
+    pub offered: u64,
+    /// Under the logit, travellers not offered whose choice over their set at the costs this
+    /// stage reads is not the alternative they hold.
+    pub would_change: u64,
+}
 
 /// The choose stage: a traveller holding nothing (everyone at iteration 0) chooses. After it a
 /// traveller is offered a new choice with the probability of [`chance`], drawn from
 /// [`Stream::MsaReselection`] at (trip, iteration); one that is offered takes the model's
 /// choice over its whole set, its mode included, whatever it held; the others keep their
-/// alternative. Returns how many changed alternative and how many were offered a new choice
-/// (a traveller holding nothing counts as offered: everyone at iteration 0).
+/// alternative. Under the logit it also counts, of those not offered, the travellers whose
+/// choice over their set at the same costs ([`choice`]) is not the alternative they hold: those
+/// who would have changed had they been offered. One offered holds the model's choice at these
+/// costs, so it never counts; at iteration 0 everyone is offered and the count is 0.
 ///
 /// # Errors
 ///
@@ -151,14 +168,15 @@ pub(crate) fn choose(
     sets: &[Vec<Alternative>],
     chosen: &mut [Option<u32>],
     iteration: u32,
-) -> Result<(u64, u64), ChoiceError> {
+) -> Result<Counts, ChoiceError> {
     let msa = StreamRng::new(RngKey::new(ctx.parameters.seed), Stream::MsaReselection);
+    let logit = ctx.parameters.choice == ChoiceModel::Logit;
     let outcome: Vec<Result<Outcome, ChoiceError>> = (0..sets.len())
         .into_par_iter()
         .map(|i| {
             let (set, before) = (&sets[i], chosen[i]);
             if set.is_empty() {
-                return Ok((None, false, false));
+                return Ok((None, false, false, false));
             }
             let again = match before {
                 None => true,
@@ -169,18 +187,23 @@ pub(crate) fn choose(
                 }
             };
             if !again {
-                return Ok((before, false, false));
+                let would = match before {
+                    Some(held) if logit => choice(ctx, model, i, set)? != held,
+                    _ => false,
+                };
+                return Ok((before, false, false, would));
             }
             let now = choice(ctx, model, i, set)?;
-            Ok((Some(now), true, before.is_some_and(|b| b != now)))
+            Ok((Some(now), true, before.is_some_and(|b| b != now), false))
         })
         .collect();
-    let (mut switches, mut offered) = (0, 0);
+    let mut counts = Counts { switches: 0, offered: 0, would_change: 0 };
     for (slot, result) in chosen.iter_mut().zip(outcome) {
-        let (now, again, switched) = result?;
+        let (now, again, switched, would) = result?;
         *slot = now;
-        offered += u64::from(again);
-        switches += u64::from(switched);
+        counts.offered += u64::from(again);
+        counts.switches += u64::from(switched);
+        counts.would_change += u64::from(would);
     }
-    Ok((switches, offered))
+    Ok(counts)
 }

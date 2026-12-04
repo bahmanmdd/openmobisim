@@ -147,16 +147,21 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   choice it is the gap `Σ (c_taken − c_least) / Σ c_least` over the sets at the measured costs,
   and the share that would change is `NaN`, never computed. Under the logit it is the share that
   would change, and the gap is `NaN`. The share that would change is, of the trips with an
-  alternative, those for which the logit's choice over their own set, at the costs this
-  iteration measured and the set as it stands after this iteration, is not the alternative they
-  hold; the next iteration's choice reads the same unless its search adds an alternative first.
-  A traveller's choice at given costs is fixed: it takes the nest (a mode) of greatest inclusive
+  alternative, those that would have changed alternative had they been offered a new choice in
+  this iteration: of those not offered, the ones for which the logit's choice over their own
+  set, at the costs this iteration's choice read (free flow and the timetable at iteration 0,
+  then the costs the last iteration measured) and the set as this iteration's search left it,
+  is not the alternative they hold. It is counted in the choose stage, with the choice that
+  stage makes; a traveller offered holds the logit's choice at those costs and never counts, so
+  the share is 0 at iteration 0, where everyone chooses on the information it has. The gap is
+  counted after the loading, at the costs it gives. A traveller's choice at given costs is
+  fixed: it takes the nest (a mode) of greatest inclusive
   value times the nest scale μ plus that nest's random number, then in it the alternative of
   greatest `−cost / μ` plus the alternative's own random number, each random number drawn once
   per traveller for the whole run (`crates/choice/README.md`). So
-  the share is a count, made with the choose stage's own choice, not an estimate; when it is 0
-  nobody would change and the run is at the fixed point of its iterations, for the sets it has
-  found. Why each model has its own measure: under the least-cost choice the routes in use cost
+  the share is a count, made with the choose stage's own choice, not an estimate. It falls
+  toward 0 as the run settles: at the fixed point of the iterations, for the sets it has found,
+  the costs a loading gives are those the next choice reads, and nobody would change. Why each model has its own measure: under the least-cost choice the routes in use cost
   the same at the equilibrium, so the share of travellers not on their lowest-cost alternative
   does not settle, and the gap, which weighs each traveller by what it would save, is the
   measure; under the logit the model puts a share of travellers on an alternative that is not

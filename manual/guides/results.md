@@ -171,24 +171,25 @@ print(run.stopped_by_rule)
 
 ```text
  iteration  mean_trip_time_s  unfinished  switch_share  would_change_share
-         0         1282.0379        4689        0.0000              0.0083
-         1          959.4878           0        0.1876              0.1433
-         2          906.1184           0        0.0875              0.1369
-         3          878.2860           0        0.0574              0.1168
-         4          868.7285           0        0.0378              0.0930
-         5          865.9001           0        0.0271              0.0765
-         6          866.2897           0        0.0194              0.0650
-         7          864.3012           0        0.0147              0.0560
-         8          865.3540           0        0.0108              0.0490
-         9          865.4593           0        0.0096              0.0434
-        10          865.1509           0        0.0068              0.0389
+         0         1282.0379        4689        0.0000              0.0000
+         1          959.4878           0        0.1876              0.1278
+         2          906.1184           0        0.0875              0.1137
+         3          878.2860           0        0.0574              0.1087
+         4          868.7285           0        0.0378              0.0875
+         5          865.9001           0        0.0271              0.0717
+         6          866.2897           0        0.0194              0.0624
+         7          864.3012           0        0.0147              0.0537
+         8          865.3540           0        0.0108              0.0478
+         9          865.4593           0        0.0096              0.0420
+        10          865.1509           0        0.0068              0.0384
 True
 ```
 
 At iteration 0 everyone chooses on free-flow times, and 4 689 trips do not finish; from iteration 1 on, every trip
 finishes and the mean settles near 865 s (14.4 min). The stopping rule ended the run after 11
-iterations. `would_change_share` is, under the logit, the share of travellers the model would put on another
-alternative if they chose again at the costs the iteration measured; it is reported, never judged. Under the
+iterations. `would_change_share` is, under the logit, the share of travellers who would have changed alternative
+had they been offered a new choice in the iteration, at the costs that choice read (0 at iteration 0, where everyone
+chooses); it is reported, never judged. Under the
 least-cost choice that column is null and `gap` is reported instead. Both, and the stopping rule, are explained in
 [The iteration](../concepts/iteration.md); the stage seconds in [Run time](speed.md).
 
