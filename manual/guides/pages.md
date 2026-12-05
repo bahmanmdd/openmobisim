@@ -23,7 +23,7 @@ for page in ("delft-map.html", "delft-summary.html"):
 ```
 
 ```text
-delft-map.html 3.2 MB
+delft-map.html 3.3 MB
 delft-summary.html 2.1 MB
 ```
 
@@ -120,7 +120,7 @@ when it has an alternative and is not, and **without an alternative** when no mo
 three add up to the trips. The mean trip and the travel time are over the completed trips
 ([The window and unfinished trips](window.md)).
 
-For the Delft run the page reads 37,649 trips, 100.00 % completed, a mean trip of 14.4 min and 12,612.2 km cycled (the
+For the Delft run the page reads 37,649 trips, 100.00 % completed, a mean trip of 14.4 min and 12,586.3 km cycled (the
 page writes a comma between the thousands).
 
 **The boardings count every ride of the journeys taken.** The summary's boardings, and the travellers on a transit hop
@@ -129,7 +129,7 @@ at or after the window's end. The road counts, by contrast, hold no crossing tha
 every trip finishes, as in the published cases, every ride is boarded inside the window. To count the boardings inside
 the window, keep the rides of `routes.parquet` whose `board_s` is below the record's `window_end_used_s`. The example
 reads the one-hour run of `dotnet` made in [The window and unfinished trips](window.md#unfinished-trips-and-the-mean),
-in which 3 676 transit trips are unfinished:
+in which 3 632 transit trips are unfinished:
 
 ```python
 import pathlib, tomllib
@@ -142,10 +142,10 @@ print(len(rides), "boardings;", (rides["board_s"] < end).sum(), "inside the wind
 ```
 
 ```text
-18949 boardings; 14849 inside the window
+18835 boardings; 14818 inside the window
 ```
 
-The summary of that run reads 18,949 boardings: 4 100 of them are rides its unfinished travellers would board at or
+The summary of that run reads 18,835 boardings: 4 017 of them are rides its unfinished travellers would board at or
 after 08:30.
 
 ## For bikes

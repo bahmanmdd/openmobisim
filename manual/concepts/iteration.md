@@ -29,8 +29,8 @@ new choice, and when the run stops.
 
 - An **alternative** is a mode with three legs: a walk from the door, then a route on the network (by car, bike or on
   foot) or a journey on the timetable, then a walk to the door.
-- A traveller's **set** holds the alternatives the search has found for it so far. A set only grows: an alternative,
-  once in, stays in its place for the whole run.
+- A traveller's **set** holds the alternatives the search has found for it so far. An alternative, once in, stays in
+  its place, except a car route whose place a faster one takes under the limit on car routes.
 - A **cost** is the choice model's sum of coefficient times attribute over the attributes of an alternative (minutes of each
   kind of time, transfers, euros, the mode's constant); lower is better.
 - Iterations are numbered from 0. The letter $k$ is the iteration's number.
@@ -39,7 +39,7 @@ new choice, and when the run stops.
 
 ### Search
 
-% src: crates/loop/README.md ("Search", "Car routes per origin-destination pair", "What the choice is over")
+% src: crates/loop/README.md ("Search", "Car routes per traveller", "Car routes per origin-destination pair", "What the choice is over")
 
 Cars are searched at every iteration: for each traveller who may drive, the fastest route at the link times of the last
 loading, from its own departure. Bikes, walkers and transit are searched at iteration 0 only, because their times never
@@ -49,11 +49,13 @@ A route that is not yet in the traveller's set is added to it. It counts as **fo
 that of every alternative of the same mode already in the set (the first alternative of a mode always counts). The cost
 is compared without the path-size term, which is explained on the [choice page](choice.md).
 
-So a set holds, per mode, the fastest route at iteration 0; for cars also every route that was the fastest at some
-later iteration's times; and the transit journeys offered at iteration 0. It is not every route of the network: a car
-route that is never the fastest at any iteration is never offered. The number of distinct car routes that the trips
-of one origin-destination pair (the same car origin node and the same car destination node) may gather is limited by
-`max_car_routes` (6 by default); a route new to an origin-destination pair at its limit is not added, and none is replaced ([Routes and route sets](search.md)).
+So a set holds, per mode, the fastest route at iteration 0; for cars also the routes that were the fastest at later
+iterations' times; and the transit journeys offered at iteration 0. It is not every route of the network: a car
+route that is never the fastest at any iteration is never offered. A set holds at most `max_car_routes` car routes (6
+by default): a car route found for a set at the limit takes the place of the set's costliest car route other than the
+one the traveller holds. With `max_car_routes_per = "pair"` the limit counts instead the distinct car routes of the
+trips with the same car origin node and the same car destination node, and a route new to such a pair at its limit
+is not added ([Routes and route sets](search.md)).
 
 ### Choose
 
@@ -265,7 +267,8 @@ A run that the rule stops can therefore still be short of equilibrium. How far i
 | `step_exponent` | none | 0.75 | The exponent $a$ of the share offered a new choice under the logit; not read under the least-cost choice |
 | `iteration_cap` | iterations | 50 | The most iterations |
 | `iteration_floor` | iterations | 0 | The iterations before which the stopping rule is not read |
-| `max_car_routes` | routes per origin-destination pair | 6 | The distinct car routes the trips of one origin-destination pair may gather |
+| `max_car_routes` | car routes per traveller or per origin-destination pair | 6 | The car routes a traveller's set may hold, or the distinct car routes the trips of one origin-destination pair may gather |
+| `max_car_routes_per` | name | `"traveller"` | Whether `max_car_routes` counts per traveller (`"traveller"`) or per origin-destination pair (`"pair"`) |
 | `seed` | none | 0 | The tastes of the travellers and who is offered a new choice ([Reproducibility](reproducibility.md)) |
 
 All are keywords of `run`, or keys under `[parameters]` of a settings file. Their sources are on the
@@ -290,31 +293,33 @@ for r in rows:
 
 ```text
 0 1282.0 4689 100.0 0.00 100.00 0.00
-1 959.5 0 59.2 18.76 34.52 12.78
-2 906.1 0 43.5 8.75 15.73 11.37
-3 878.3 0 35.4 5.74 9.88 10.87
-4 868.7 0 30.2 3.78 2.49 8.75
-5 865.9 0 26.3 2.71 1.81 7.17
-6 866.3 0 23.2 1.94 1.84 6.24
-7 864.3 0 21.3 1.47 0.73 5.37
-8 865.4 0 19.5 1.08 0.52 4.78
-9 865.5 0 17.7 0.96 0.55 4.20
-10 865.2 0 16.6 0.68 0.36 3.84
+1 959.3 0 59.2 18.77 34.53 12.79
+2 906.2 0 43.5 8.89 16.52 11.58
+3 872.5 0 35.4 6.01 12.94 11.30
+4 863.3 0 30.2 4.09 6.02 9.55
+5 862.7 0 26.3 3.13 3.89 8.29
+6 862.3 0 23.2 2.22 2.98 7.10
+7 860.9 0 21.3 1.63 1.34 6.08
+8 861.7 0 19.5 1.25 1.13 5.37
+9 861.3 0 17.7 1.04 0.86 4.66
+10 861.5 0 16.6 0.80 0.54 4.23
+11 862.0 0 15.6 0.71 0.35 3.76
 ```
 
 | Iteration | Mean trip time of finished trips (s) | Unfinished trips | Offered a new choice (% of trips) | Switched (% of trips) | Found a cheaper alternative (% of trips) | Would change (% of trips) |
 |---|---|---|---|---|---|---|
 | 0 | 1 282.0 | 4 689 | 100.0 | 0.00 | 100.00 | 0.00 |
-| 1 | 959.5 | 0 | 59.2 | 18.76 | 34.52 | 12.78 |
-| 2 | 906.1 | 0 | 43.5 | 8.75 | 15.73 | 11.37 |
-| 3 | 878.3 | 0 | 35.4 | 5.74 | 9.88 | 10.87 |
-| 4 | 868.7 | 0 | 30.2 | 3.78 | 2.49 | 8.75 |
-| 5 | 865.9 | 0 | 26.3 | 2.71 | 1.81 | 7.17 |
-| 6 | 866.3 | 0 | 23.2 | 1.94 | 1.84 | 6.24 |
-| 7 | 864.3 | 0 | 21.3 | 1.47 | 0.73 | 5.37 |
-| 8 | 865.4 | 0 | 19.5 | 1.08 | 0.52 | 4.78 |
-| 9 | 865.5 | 0 | 17.7 | 0.96 | 0.55 | 4.20 |
-| 10 | 865.2 | 0 | 16.6 | 0.68 | 0.36 | 3.84 |
+| 1 | 959.3 | 0 | 59.2 | 18.77 | 34.53 | 12.79 |
+| 2 | 906.2 | 0 | 43.5 | 8.89 | 16.52 | 11.58 |
+| 3 | 872.5 | 0 | 35.4 | 6.01 | 12.94 | 11.30 |
+| 4 | 863.3 | 0 | 30.2 | 4.09 | 6.02 | 9.55 |
+| 5 | 862.7 | 0 | 26.3 | 3.13 | 3.89 | 8.29 |
+| 6 | 862.3 | 0 | 23.2 | 2.22 | 2.98 | 7.10 |
+| 7 | 860.9 | 0 | 21.3 | 1.63 | 1.34 | 6.08 |
+| 8 | 861.7 | 0 | 19.5 | 1.25 | 1.13 | 5.37 |
+| 9 | 861.3 | 0 | 17.7 | 1.04 | 0.86 | 4.66 |
+| 10 | 861.5 | 0 | 16.6 | 0.80 | 0.54 | 4.23 |
+| 11 | 862.0 | 0 | 15.6 | 0.71 | 0.35 | 3.76 |
 
 How to read it:
 
@@ -323,14 +328,14 @@ How to read it:
   ([The loading](loading.md#the-window-and-unfinished-trips)).
 - **Nobody would change at iteration 0**: everyone has just chosen, on the free-flow times and the timetable. The
   loading then shows what those choices cost, and iteration 1 reads it, with the car routes its search found at those
-  times: 12.78 % of the trips would have changed had they been offered a new choice there.
+  times: 12.79 % of the trips would have changed had they been offered a new choice there.
 - **The offered share follows the formula**: 59.2 % at iteration 1 and 16.6 % at iteration 10, against
   $1/2^{0.75} = 59.5\ \%$ and $1/11^{0.75} = 16.6\ \%$. Each traveller is drawn independently, so the share
   offered scatters around the formula's value.
-- **The rule stops the run after iteration 10.** Its found share is 0.36 %, at most 0.5 %; and the means of iterations
-  6 to 10 lie between 864.3 s and 866.3 s, a range of 2.0 s, which is at most 0.3 % of 865.2 s (2.6 s). After iteration
-  9 the first condition failed: its found share was 0.55 %.
-- **The run is near, not at, its fixed point**: at the end 3.84 % of the travellers would still have taken another
+- **The rule stops the run after iteration 11.** Its found share is 0.35 %, at most 0.5 %; and the means of iterations
+  7 to 11 lie between 860.9 s and 862.0 s, a range of 1.1 s, which is at most 0.3 % of 862.0 s (2.6 s). After iteration
+  10 the first condition failed: its found share was 0.54 %.
+- **The run is near, not at, its fixed point**: at the end 3.76 % of the travellers would still have taken another
   alternative had they been offered a new choice.
 
 ## For bikes

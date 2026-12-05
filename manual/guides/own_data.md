@@ -158,7 +158,7 @@ print(run.osm_report)
 ```
 
 ```text
-12 iterations; 37649 finished; 0 unfinished
+14 iterations; 37649 finished; 0 unfinished
 {'nodes': 21468, 'links': 88519, 'links_unreachable': 2496, 'loops_dropped': 49, 'ways_cut': 218}
 ```
 

@@ -66,7 +66,7 @@ Explained on [Demand](demand.md).
 
 ## Routes and route sets
 
-% src: crates/search/README.md ("Meanings and assumptions": fastest, ties); crates/loop/README.md ("Search", "Car routes per origin-destination pair", "What the choice is over"); PARAMETERS.md (`max_car_routes`); README.md ("Known limits")
+% src: crates/search/README.md ("Meanings and assumptions": fastest, ties); crates/loop/README.md ("Search", "Car routes per traveller", "Car routes per origin-destination pair", "What the choice is over"); PARAMETERS.md (`max_car_routes`); README.md ("Known limits")
 
 Explained on [Routes and route sets](search.md).
 
@@ -77,8 +77,11 @@ Explained on [Routes and route sets](search.md).
 - **The search can miss the earliest arrival at a tie.** When two routes reach a node at exactly the same instant in
   different places of a queue, the route kept can arrive later than the one dropped, by a headway or more.
 - **A bike and a walker have one route each**: the shortest by length, found once.
-- **The car routes of an origin-destination pair are limited** by `max_car_routes` (6 by default). A faster route
-  found by an origin-destination pair at its limit is lost and replaces none. Such a pair can also hold more than the limit, when its travellers' first routes differ.
+- **The car routes of a set are limited** by `max_car_routes` (6 by default): a faster car route takes the place of the
+  set's costliest one other than the route held, and a route given up is offered again only if the search finds it
+  again. With `max_car_routes_per = "pair"`, the limit counts the distinct routes of an origin-destination pair, a
+  faster route found by a pair at its limit is lost and replaces none, and a pair can hold more than the limit when its
+  travellers' first routes differ.
 
 ## Choice
 

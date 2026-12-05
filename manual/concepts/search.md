@@ -1,6 +1,6 @@
 # Routes and route sets
 
-% src: crates/search/README.md; crates/loop/README.md ("Search", "Car routes per origin-destination pair", "Measure", "What the choice is over"); crates/choice/README.md; PARAMETERS.md
+% src: crates/search/README.md; crates/loop/README.md ("Search", "Car routes per traveller", "Car routes per origin-destination pair", "Measure", "What the choice is over"); crates/choice/README.md; PARAMETERS.md
 
 A traveller chooses among **alternatives**: ways of making the trip, each by one mode. This page explains where the
 alternatives come from. For the car, the bike and walking, an alternative is a **route**, a chain of links, found by
@@ -105,14 +105,17 @@ their times never change during a run: a bike and a walker do not queue, and tra
 property of the model, not a setting. Cars are searched at every iteration, each at the instant its walk to the
 network ends, on the link times of the last loading.
 
-So the set of a traveller holds, per mode, the fastest route at iteration 0; for the car, in addition, every route
-that was the fastest at the link times of some later iteration; and the transit journeys. It is **not every route of
+So the set of a traveller holds, per mode, the fastest route at iteration 0; for the car, in addition, the routes
+that were the fastest at the link times of later iterations, up to the limit below; and the transit journeys. It is **not every route of
 the network**: a car route that is never the fastest at any iteration is never offered. The shares of a run are
 those of a choice over these sets.
 
-**An alternative keeps its position.** Because a set only grows at its end, an alternative keeps its position in the
-set for the whole run. The choice model ties each traveller's random taste for an alternative to that position, so the
-taste does not change when the set grows (see [Choice](choice.md)).
+**An alternative keeps its taste.** An alternative keeps its place in the set until, under the limit below, a faster
+car route takes it. The choice model ties each traveller's random taste for an alternative to an address that the
+alternative gets when it first enters the set and keeps for the whole run, one that no other alternative of the
+traveller has. So the taste does not change when the set changes: a route that takes another's place gets a taste
+of its own, not the one of the route it replaces, and a route given up that returns has the taste it had (see
+[Choice](choice.md)).
 
 **Found.** A new alternative counts as *found* when its cost, without the path-size term, is strictly below that of
 every alternative of the same mode already in the set; the first alternative of a mode always counts. The **found
@@ -129,13 +132,28 @@ journey for its class for each number of rides, and the same from the stops near
 (`nearby_stops`). Of these, at most `max_transit_journeys`, the cheapest for the traveller, are kept. [Transit](transit.md)
 gives the method.
 
-## The limit on car routes per origin-destination pair
+## The limit on car routes
 
-% src: crates/loop/README.md ("Car routes per origin-destination pair"); PARAMETERS.md (max_car_routes)
+% src: crates/loop/README.md ("Car routes per traveller", "Car routes per origin-destination pair"); PARAMETERS.md (max_car_routes, max_car_routes_per)
 
-An **origin-destination pair** is here the trips with the same car origin node and the same car destination node. The
-pair *holds* the distinct car routes in the sets of its travellers. Without a limit, a pair on a large network
-gathers many near copies of one route, which differ for instance only on parallel motorway carriageways. The parameter `max_car_routes` limits them:
+Without a limit, a set on a large network gathers many near copies of one route, which differ for instance only on
+parallel motorway carriageways. The parameter `max_car_routes` limits the car routes, counted per traveller or per
+origin-destination pair as `max_car_routes_per` says.
+
+**Per traveller** (`max_car_routes_per = "traveller"`, the default). A traveller's set holds at most `max_car_routes`
+car routes:
+
+- A car route found for a set that holds the limit takes the place of the set's costliest car route, at the link
+  times the search reads, other than the route the traveller holds. The route held is never replaced.
+- The new route is the fastest at those link times, so a faster route is never lost. Only at a limit of 1 does a
+  traveller holding its one car route have no other route to give up: the new route is then not offered.
+- A route given up leaves the set; if it becomes the fastest again at a later iteration, the search finds it again,
+  and it returns with the random taste it had.
+- A limit at least as large as the number of car routes any traveller finds changes nothing.
+
+**Per origin-destination pair** (`max_car_routes_per = "pair"`). An **origin-destination pair** is here the trips with
+the same car origin node and the same car destination node. The pair *holds* the distinct car routes in the sets of its
+travellers:
 
 - A car route that is new to its traveller's set and new to the pair is added only while the pair holds fewer than
   `max_car_routes` routes. The trips are taken in the order of their identifiers, so the result does not depend on
@@ -149,7 +167,8 @@ gathers many near copies of one route, which differ for instance only on paralle
 
 | Parameter | Default | Unit | What it limits |
 |---|---|---|---|
-| `max_car_routes` | 6 | routes per origin-destination pair | the distinct car routes of a pair |
+| `max_car_routes` | 6 | car routes per traveller or per origin-destination pair | the car routes of a set, or the distinct car routes of a pair |
+| `max_car_routes_per` | `"traveller"` | name | whether `max_car_routes` counts per traveller or per origin-destination pair |
 | `max_transit_journeys` | 10 | journeys per trip | the transit journeys offered to a traveller |
 
 ## The path size of overlapping car routes
@@ -216,51 +235,53 @@ print(run.stopped_by_rule)
 ```
 
 ```text
-1 4722 26.2
-2 5728 31.7
-3 4276 23.7
-4 2170 12.0
-5 812 4.5
-6 341 1.9
+1 4725 26.2
+2 5434 30.1
+3 2761 15.3
+4 2310 12.8
+5 1435 8.0
+6 1384 7.7
 0 100.0
-1 34.52
-2 15.73
-3 9.88
-4 2.49
-5 1.81
-6 1.84
-7 0.73
-8 0.52
-9 0.55
-10 0.36
+1 34.53
+2 16.52
+3 12.94
+4 6.02
+5 3.89
+6 2.98
+7 1.34
+8 1.13
+9 0.86
+10 0.54
+11 0.35
 True
 ```
 
 | Car routes in the set at the end of the run (count) | Trips with the car as their only mode (count) | Share of those trips (%) |
 |---|---|---|
-| 1 | 4 722 | 26.2 |
-| 2 | 5 728 | 31.7 |
-| 3 | 4 276 | 23.7 |
-| 4 | 2 170 | 12.0 |
-| 5 | 812 | 4.5 |
-| 6 | 341 | 1.9 |
+| 1 | 4 725 | 26.2 |
+| 2 | 5 434 | 30.1 |
+| 3 | 2 761 | 15.3 |
+| 4 | 2 310 | 12.8 |
+| 5 | 1 435 | 8.0 |
+| 6 | 1 384 | 7.7 |
 
 | Iteration | Found share (% of the trips with an alternative) |
 |---|---|
 | 0 | 100.00 |
-| 1 | 34.52 |
-| 2 | 15.73 |
-| 3 | 9.88 |
-| 4 | 2.49 |
-| 5 | 1.81 |
-| 6 | 1.84 |
-| 7 | 0.73 |
-| 8 | 0.52 |
-| 9 | 0.55 |
-| 10 | 0.36 |
+| 1 | 34.53 |
+| 2 | 16.52 |
+| 3 | 12.94 |
+| 4 | 6.02 |
+| 5 | 3.89 |
+| 6 | 2.98 |
+| 7 | 1.34 |
+| 8 | 1.13 |
+| 9 | 0.86 |
+| 10 | 0.54 |
+| 11 | 0.35 |
 
 At iteration 0 every trip finds its first alternatives. From then on only car routes are new, and fewer at each
-iteration; the run stopped by its rule after the iteration at which 0.36 % of the trips found a cheaper alternative.
+iteration; the run stopped by its rule after the iteration at which 0.35 % of the trips found a cheaper alternative.
 The run took about 4 s on a laptop ([Run time](../guides/speed.md)).
 
 ## For bikes
@@ -277,7 +298,7 @@ The run took about 4 s on a laptop ([Run time](../guides/speed.md)).
 
 ## Limits
 
-% src: crates/search/README.md ("Meanings and assumptions": ties); crates/loop/README.md ("What the choice is over", "Car routes per origin-destination pair"); README.md ("Known limits")
+% src: crates/search/README.md ("Meanings and assumptions": ties); crates/loop/README.md ("What the choice is over", "Car routes per traveller", "Car routes per origin-destination pair"); README.md ("Known limits")
 
 - **A set holds what the search found, not every reasonable route.** A car route enters a set only by being the
   fastest for that traveller at some iteration. A route that is a little slower than the fastest at every iteration
@@ -285,7 +306,8 @@ The run took about 4 s on a laptop ([Run time](../guides/speed.md)).
 - **Of two routes of exactly equal time, one is offered.**
 - **One route per mode for bikes and walkers.** A cyclist has no choice between a short route and a pleasant one: the
   route is the shortest by length.
-- **A pair at its limit loses faster routes** found later (`max_car_routes`).
+- **Per origin-destination pair, a pair at its limit loses faster routes** found later (`max_car_routes_per = "pair"`).
+  Per traveller, the default, no faster route is lost, except at a limit of 1 to a traveller holding its car route.
 - **A known limit of the search at a tie.** The link time a car reads depends on the instant of entry and, besides,
   on which recorded car's place the traveller takes on the link before. The tie rule does not look at that place.
   When two routes reach a node at exactly the same instant having taken different places, the route kept can arrive

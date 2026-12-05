@@ -57,13 +57,12 @@ fn by_hand(mu: f64) -> Vec<f64> {
 fn model(mu: f64, routes: &[(f64, f64)]) -> Vec<f64> {
     let mut attributes: Vec<Vec<f64>> = routes.iter().map(|&(c, ps)| vec![c, ps.ln()]).collect();
     attributes.push(vec![BIKE_COST, 0.0]);
-    let rows: Vec<Row<'_>> = attributes
-        .iter()
-        .enumerate()
-        .map(|(j, a)| {
-            let bike = j == routes.len();
+    let rows: Vec<Row<'_>> = (0..)
+        .zip(&attributes)
+        .map(|(draw, a)| {
+            let bike = draw as usize == routes.len();
             let mode = if bike { Mode::Bike } else { Mode::Car };
-            Row { attributes: a, mode, nest: u32::from(bike) }
+            Row { attributes: a, mode, nest: u32::from(bike), draw }
         })
         .collect();
     let coefficients = one_class(&["cost", "ln_path_size"], &[1.0, -mu]);

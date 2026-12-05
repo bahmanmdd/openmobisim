@@ -48,6 +48,11 @@ pub struct Alternative {
     /// The natural logarithm of a car route's path size among the set's car routes; 0 for a
     /// lone car route and for every other mode.
     pub ln_path_size: f64,
+    /// The address of the alternative's taste draw in the choice, kept for the run: for a car
+    /// route that returns to the set it was given up from, the address it had; else one more
+    /// than the largest of the set and of the routes it gave up (0 at first), so never another
+    /// alternative's. While nothing of the set has been replaced, its position in the set.
+    pub draw: u32,
 }
 
 impl Alternative {

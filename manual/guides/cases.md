@@ -107,18 +107,19 @@ On a laptop, Delft's run takes 4.1 s and Paris's 77.2 s ([Run time](speed.md)).
 
 ## What the runs give
 
-% src: the published record (README.md, "What a run gives"); Delft's and DOTNET's rows reproduced by the writer
+% src: run by the writer, `run_file` on each case's folder (the published record's README.md, "What a run gives",
+% gives an earlier version's)
 
 `run_file` on each folder gives these results. Another version of the simulator may give other numbers; the
 files of a version of the record never change.
 
 | Case | Car (% of travellers) | Bike (% of travellers) | Walk (% of travellers) | Transit (% of travellers) | Mean car trip (min) | Car delay (% of the cars' time on links) |
 |---|---|---|---|---|---|---|
-| `delft` | 59.7 | 11.6 | 4.3 | 24.4 | 8.31 | 13.8 |
-| `amsterdam` | 47.3 | 21.0 | 3.2 | 28.5 | 11.66 | 6.9 |
-| `lyon` | 57.3 | 13.0 | 3.6 | 26.2 | 9.83 | 3.9 |
+| `delft` | 59.7 | 11.6 | 4.3 | 24.4 | 8.23 | 12.7 |
+| `amsterdam` | 47.3 | 21.0 | 3.2 | 28.5 | 11.63 | 6.6 |
+| `lyon` | 57.3 | 13.0 | 3.6 | 26.2 | 9.82 | 3.8 |
 | `paris` | 25.7 | 24.8 | 3.5 | 46.1 | 9.44 | 1.3 |
-| `dotnet` | 41.8 | 30.9 | 0.5 | 26.7 | 14.03 | 43.4 |
+| `dotnet` | 42.1 | 30.7 | 0.5 | 26.7 | 14.47 | 43.6 |
 
 The shares are of all travellers, those entering from outside the study area included.
 

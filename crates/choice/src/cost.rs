@@ -22,7 +22,8 @@ use core::fmt;
 use openmobisim_types::ids::{EntityId, TripId, UserClassId};
 use openmobisim_types::mode::Mode;
 
-/// One alternative offered to a traveller: its attributes, its mode and its nest.
+/// One alternative offered to a traveller: its attributes, its mode, its nest and the address
+/// of its taste draw.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Row<'a> {
     /// The attributes, one per column of the [`Coefficients`], in their order and units.
@@ -31,6 +32,11 @@ pub struct Row<'a> {
     pub mode: Mode,
     /// The alternative's nest: rows with the same nest share it. Read by the nested logit only.
     pub nest: u32,
+    /// The address of the alternative's taste draw among the traveller's ([`crate::model`]):
+    /// two rows of one choice with the same address would share their draw, so the caller gives
+    /// each row of a choice its own, and keeps an alternative's address for the run to keep its
+    /// taste. Read by the logit only.
+    pub draw: u32,
 }
 
 /// Who is choosing: what selects the coefficients and keys the random draws.

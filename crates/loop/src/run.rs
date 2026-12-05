@@ -171,7 +171,8 @@ pub struct Run {
 }
 
 impl Run {
-    /// A trip's set, in the order the alternatives were found.
+    /// A trip's set: its alternatives in the order found, a car route that took another's place
+    /// (under the limit per traveller) in that one's place.
     #[must_use]
     pub fn set(&self, trip: TripId) -> &[Alternative] {
         &self.sets[trip.index()]
@@ -366,6 +367,7 @@ pub fn run(
     let model = Model::new(parameters)?;
     let n = ctx.trip_count();
     let mut sets: Vec<Vec<Alternative>> = vec![Vec::new(); n];
+    let mut given_up: Vec<Vec<Alternative>> = vec![Vec::new(); n];
     let mut chosen: Vec<Option<u32>> = vec![None; n];
     let mut loading = point_queue::load(network, &[], ctx.window)?;
     let mut times = LinkTimes::new(network, &loading.links);
@@ -374,7 +376,7 @@ pub fn run(
     let mut realised = None;
     for k in 0..parameters.iteration_cap {
         let t0 = Instant::now();
-        let found = search(&ctx, &times, &mut sets, k);
+        let found = search(&ctx, &times, &mut sets, &mut given_up, &chosen, k);
         let t1 = Instant::now();
         let counts = choose(&ctx, &model, &sets, &mut chosen, k)?;
         let t2 = Instant::now();

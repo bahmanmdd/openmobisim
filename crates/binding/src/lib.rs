@@ -48,7 +48,7 @@ use openmobisim_io_parquet::{
     Files, Given as RunGiven, OutputError, Source, Transit as RunTransit, WriteError,
 };
 use openmobisim_loop::assess::Iteration;
-use openmobisim_loop::parameters::{ChoiceModel, N, Parameters};
+use openmobisim_loop::parameters::{CarRoutesPer, ChoiceModel, N, Parameters};
 use openmobisim_map::{Kept, MapError, Mapped};
 use openmobisim_summary::{Summarised, SummaryError};
 use openmobisim_transit::timetable::Timetable;
@@ -689,6 +689,18 @@ fn parameters(given: &Given<'_>, demand: &RustDemand) -> PyResult<Parameters> {
             }
         },
     };
+    let max_car_routes_per = match given.raw("max_car_routes_per") {
+        None => d.max_car_routes_per,
+        Some(_) => match given.get("max_car_routes_per", String::new())?.as_str() {
+            "traveller" => CarRoutesPer::Traveller,
+            "pair" => CarRoutesPer::Pair,
+            other => {
+                return Err(PyValueError::new_err(format!(
+                    "max_car_routes_per: {other:?} is neither \"traveller\" nor \"pair\""
+                )));
+            }
+        },
+    };
     let mut coefficients = d.coefficients.clone();
     if given.raw("coefficients").is_some() {
         let rows: BTreeMap<String, [f64; N]> = given.get("coefficients", BTreeMap::new())?;
@@ -719,6 +731,7 @@ fn parameters(given: &Given<'_>, demand: &RustDemand) -> PyResult<Parameters> {
         max_rides: given.get("max_rides", d.max_rides)?,
         nearby_stops: given.get("nearby_stops", d.nearby_stops)?,
         max_car_routes: given.get("max_car_routes", d.max_car_routes)?,
+        max_car_routes_per,
         max_transit_journeys: given.get("max_transit_journeys", d.max_transit_journeys)?,
         choice,
         nest_scale: given.get("nest_scale", d.nest_scale)?,

@@ -112,9 +112,9 @@ fn a_mode_and_route_nest_gives_the_walk_and_the_short_car_route_their_hand_share
     //   μ = 1:   P(walk) = 0.115 592 090 776 084, P(short | car) = 0.507 199 502 377 275.
     let attributes = [vec![4_000.0 / (50.0 / 3.6)], vec![4_800.0 / (50.0 / 3.6)], vec![3_000.0]];
     let rows = vec![
-        Row { attributes: &attributes[0], mode: Mode::Car, nest: 0 },
-        Row { attributes: &attributes[1], mode: Mode::Car, nest: 0 },
-        Row { attributes: &attributes[2], mode: Mode::Walk, nest: 1 },
+        Row { attributes: &attributes[0], mode: Mode::Car, nest: 0, draw: 0 },
+        Row { attributes: &attributes[1], mode: Mode::Car, nest: 0, draw: 1 },
+        Row { attributes: &attributes[2], mode: Mode::Walk, nest: 1, draw: 2 },
     ];
     let cases = [
         (0.5, 0.155_988_883_368_583, 0.514_396_020_008_460),

@@ -1,6 +1,7 @@
 //! Determinism and invariance, the one self-comparison: the choices of 10 000 travellers are
-//! the same over two runs, in any order they are asked in, and on one thread or eight; and a
-//! traveller's taste is fixed for the run, so its choice moves only when the costs do.
+//! the same over two runs, in any order they are asked in, and on one thread or eight; a
+//! traveller's taste is fixed for the run, so its choice moves only when the costs do; and a
+//! row's taste goes with its draw address, not with its position among the rows.
 
 mod common;
 
@@ -27,8 +28,12 @@ fn choice(model: &Logit, trip: u32) -> usize {
     let a = attributes(trip);
     let modes = [Mode::Car, Mode::Car, Mode::Bike, Mode::Walk];
     let nests = [0, 0, 1, 2];
-    let rows: Vec<Row<'_>> =
-        (0..4).map(|j| Row { attributes: &a[j], mode: modes[j], nest: nests[j] }).collect();
+    let rows: Vec<Row<'_>> = (0..4_u32)
+        .map(|draw| {
+            let j = draw as usize;
+            Row { attributes: &a[j], mode: modes[j], nest: nests[j], draw }
+        })
+        .collect();
     model.choose(&traveller(trip, trip % 2), &rows).expect("a choice")
 }
 
@@ -40,6 +45,24 @@ fn model(seed: u64) -> Logit {
     )
     .expect("valid");
     Logit::new(coefficients, 0.6, RngKey::new(seed)).expect("valid")
+}
+
+/// Trip `trip`'s choice over the rows of [`choice`] in reverse order: the row taken, as its
+/// index in [`choice`]'s order. Each row keeps its draw address there when `carried`, else takes
+/// its new position as its address.
+fn reversed(model: &Logit, trip: u32, carried: bool) -> usize {
+    let a = attributes(trip);
+    let modes = [Mode::Car, Mode::Car, Mode::Bike, Mode::Walk];
+    let nests = [0, 0, 1, 2];
+    let rows: Vec<Row<'_>> = (0..4_u32)
+        .map(|k| {
+            let j = 3 - k;
+            let draw = if carried { j } else { k };
+            let j = j as usize;
+            Row { attributes: &a[j], mode: modes[j], nest: nests[j], draw }
+        })
+        .collect();
+    3 - model.choose(&traveller(trip, trip % 2), &rows).expect("a choice")
 }
 
 /// Every traveller's choice, asked in trip order on one thread.
@@ -95,8 +118,10 @@ fn a_travellers_taste_is_fixed_so_its_choice_moves_only_when_the_costs_do() {
     let who = traveller(41, 0);
     let choose = |costs: &[f64; 4]| {
         let a: Vec<[f64; 1]> = costs.iter().map(|&c| [c]).collect();
-        let rows: Vec<Row<'_>> =
-            (10..).zip(&a).map(|(nest, x)| Row { attributes: x, mode: Mode::Bike, nest }).collect();
+        let rows: Vec<Row<'_>> = (10..)
+            .zip(&a)
+            .map(|(nest, x)| Row { attributes: x, mode: Mode::Bike, nest, draw: nest - 10 })
+            .collect();
         model.choose(&who, &rows).expect("a choice")
     };
     let costs = [1.0, 1.2, 0.8, 1.5];
@@ -108,4 +133,18 @@ fn a_travellers_taste_is_fixed_so_its_choice_moves_only_when_the_costs_do() {
         assert_eq!(choose(&cheaper), k, "row {k} made 50 cheaper");
         assert_ne!(choose(&dearer), k, "row {k} made 50 dearer");
     }
+}
+
+#[test]
+fn a_rows_taste_goes_with_its_draw_address_not_with_its_position() {
+    // The same four rows given in reverse order, each with the draw address it had: every
+    // traveller takes the same alternative. Given in reverse order with each row's new position
+    // as its address, the two car rows trade their draws (the bike and the walk are alone in
+    // their nests, where no row draw is read), so some travellers take the other car route.
+    let m = model(2_026);
+    let first = in_order(&m);
+    let carried: Vec<usize> = (0..TRAVELLERS).map(|trip| reversed(&m, trip, true)).collect();
+    assert_eq!(first, carried, "each row with its own address");
+    let by_position: Vec<usize> = (0..TRAVELLERS).map(|trip| reversed(&m, trip, false)).collect();
+    assert_ne!(first, by_position, "each row with its new position as its address");
 }

@@ -56,7 +56,7 @@ print(record["result"]["network"])
 ['demand', 'format', 'network', 'parameters', 'result', 'transit', 'window_end_s', 'window_start_s']
 15.0 300
 {'nodes_file': '../minimal/nodes.parquet', 'links_file': '../minimal/links.parquet'}
-17 True
+35 True
 {'source': 'tables', 'nodes': 41, 'links': 408, 'fingerprint': '396cdc682fcf83a4'}
 ```
 
@@ -96,7 +96,8 @@ lane`). A key or table under `[parameters]` that is not in this table is refused
 | `boarding_slack` | integer | s | the run |
 | `max_rides` | integer | rides | the run |
 | `nearby_stops` | integer | searches per trip end | the run |
-| `max_car_routes` | integer | routes per origin-destination pair | the run |
+| `max_car_routes` | integer | car routes per traveller or per origin-destination pair | the run |
+| `max_car_routes_per` | string | name | the run: `"traveller"` or `"pair"` |
 | `max_transit_journeys` | integer | journeys per trip | the run |
 | `choice` | string | name | the run: `"logit"` or `"deterministic"` |
 | `nest_scale` | float | none | the run |

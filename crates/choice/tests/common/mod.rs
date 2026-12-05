@@ -27,11 +27,14 @@ pub fn traveller(trip: u32, class: u32) -> Traveller {
     Traveller { trip: TripId::new(trip), class: UserClassId::new(class) }
 }
 
-/// One row per attribute vector, of `mode`, row `j` in nest `nests[j]`.
+/// One row per attribute vector, of `mode`, row `j` in nest `nests[j]`, its draw address `j`.
 #[must_use]
 pub fn rows<'a>(attributes: &'a [Vec<f64>], mode: Mode, nests: &[u32]) -> Vec<Row<'a>> {
     assert_eq!(attributes.len(), nests.len());
-    attributes.iter().zip(nests).map(|(a, &nest)| Row { attributes: a, mode, nest }).collect()
+    (0..)
+        .zip(attributes.iter().zip(nests))
+        .map(|(draw, (a, &nest))| Row { attributes: a, mode, nest, draw })
+        .collect()
 }
 
 /// How often each row is chosen by trips `0..draws` of class 0, the trips

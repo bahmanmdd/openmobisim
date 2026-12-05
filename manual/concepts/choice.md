@@ -198,14 +198,15 @@ with the probability $P(j)$ above.
 |---|---|
 | the run's `seed` | another seed gives another population of tastes |
 | the trip | each traveller has its own taste |
-| the alternative's position in the traveller's set, or the nest (the mode) | each alternative and each mode has its own draw |
+| the alternative's address in the traveller's set, which it gets on entering and keeps, or the nest (the mode) | each alternative and each mode has its own draw |
 
 A draw does not depend on the iteration, on the thread that computes it, or on the order in which travellers are
 taken. Three properties follow:
 
-- **A traveller's choice changes only when costs change** (or when the search adds an alternative). A set only grows
-  at its end, so an alternative keeps its position and its draw. Between two iterations a traveller does not flip
-  between alternatives by chance.
+- **A traveller's choice changes only when costs change** (or when the search adds or replaces an alternative). An
+  alternative keeps its draw for the run, even when it leaves the set and returns, and a car route that takes
+  another's place gets a draw of its own. Between
+  two iterations a traveller does not flip between alternatives by chance.
 - **Two runs with the same seed, inputs and program on the same platform give identical results**, at any number of
   threads. [Reproducibility](reproducibility.md) gives the whole account.
 - **The share of travellers who would change is a count, not an estimate.** At each iteration's choice, the
