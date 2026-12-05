@@ -279,7 +279,8 @@ def test_delft_from_its_osm_extract_runs_again_from_its_record(tmp_path):
 
 
 def parsed_defaults():
-    """The Default column of PARAMETERS.md for each row a record holds, as numbers."""
+    """The Default column of PARAMETERS.md for each row a record holds, as numbers (as words for
+    the two rows whose value is a name)."""
     def number(text):
         text = text.replace(" ", "").replace("−", "-")
         return float(text) if "." in text else int(text)
@@ -289,8 +290,9 @@ def parsed_defaults():
         parts = [p.strip() for p in line.split("|")]
         if len(parts) > 4 and parts[1] in rows() and parts[1] != "osm_class_defaults":
             cells[parts[1]] = parts[3].split(" (")[0]
-    defaults = {k: number(v) for k, v in cells.items() if k not in ("choice", "coefficients")}
-    defaults["choice"] = cells["choice"]
+    names = ("choice", "max_car_routes_per")
+    defaults = {k: number(v) for k, v in cells.items() if k not in (*names, "coefficients")}
+    defaults.update({k: cells[k] for k in names})
     defaults["coefficients"] = [number(x) for x in cells["coefficients"].split(", ")]
     return defaults
 

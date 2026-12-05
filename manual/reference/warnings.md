@@ -239,7 +239,7 @@ module's message unchanged.
 | `run` | A demand built on another network or another transit than those given | `ValueError` |
 | `run` | An empty or reversed window: `ValueError`. A second below 0 or above 2³² − 1: `OverflowError`. A window past 24 h is accepted, up to an end that, moved up to a whole number of `link_bin`, stays below 2³² − 1 s; beyond that: `ValueError`. | `ValueError` or `OverflowError`, as said |
 | `run` | `link_bin`, `iteration_cap`, `max_rides`, `nearby_stops`, `max_car_routes` or `max_transit_journeys` zero | `ValueError` |
-| `run` | A `choice` that is not `"logit"` or `"deterministic"`; a nest scale outside (0, 1]; a seed outside 0 to 2⁶³ − 1; a class without coefficients, or a coefficient row for no class; a coefficient that is not finite | `ValueError` |
+| `run` | A `choice` that is not `"logit"` or `"deterministic"`; a `max_car_routes_per` that is not `"traveller"` or `"pair"`; a nest scale outside (0, 1]; a seed outside 0 to 2⁶³ − 1; a class without coefficients, or a coefficient row for no class; a coefficient that is not finite | `ValueError` |
 | `run` | With a timetable, a class whose coefficient of a transit time or of the transfers is negative or not finite | `ValueError` |
 | `run`, `run_file` | An output folder in which `trips.parquet`, `links.parquet`, `iterations.parquet`, `routes.parquet` or `run_record.toml` is one of the run's input files | `ValueError` naming the file, before the run starts |
 | `run_file` | A path where nothing is; a folder without `run.toml` | `FileNotFoundError` |

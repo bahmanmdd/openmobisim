@@ -69,7 +69,12 @@ pub(crate) fn choice(
     let rows: Vec<Row<'_>> = set
         .iter()
         .zip(&attributes)
-        .map(|(a, x)| Row { attributes: x, mode: a.mode, nest: u32::from(a.mode.as_u8()) })
+        .map(|(a, x)| Row {
+            attributes: x,
+            mode: a.mode,
+            nest: u32::from(a.mode.as_u8()),
+            draw: a.draw,
+        })
         .collect();
     let traveller = Traveller { trip: ctx.trip(i), class: ctx.class_id(i) };
     let j = model.choose(&traveller, &rows)?;

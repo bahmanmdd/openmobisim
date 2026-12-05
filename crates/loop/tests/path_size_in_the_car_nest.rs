@@ -117,9 +117,14 @@ fn three_car_routes_and_a_bike_take_the_path_size_logit_in_the_car_nest_by_hand(
     let mut bike = [0.0; N];
     (bike[ride], bike[is_bike]) = (BIKE_MINUTES, 1.0);
     attributes.push((bike, Mode::Bike));
-    let rows: Vec<Row<'_>> = attributes
-        .iter()
-        .map(|(x, mode)| Row { attributes: x, mode: *mode, nest: u32::from(mode.as_u8()) })
+    let rows: Vec<Row<'_>> = (0..)
+        .zip(&attributes)
+        .map(|(draw, (x, mode))| Row {
+            attributes: x,
+            mode: *mode,
+            nest: u32::from(mode.as_u8()),
+            draw,
+        })
         .collect();
     let traveller = Traveller { trip: TripId::new(0), class: UserClassId::new(0) };
 

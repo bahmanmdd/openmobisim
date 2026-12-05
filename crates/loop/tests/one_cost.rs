@@ -38,7 +38,7 @@ fn on_the_network(mode: Mode, time: f64, walks: (f64, f64), ln_path_size: f64) -
         Leg::Route { mode, links: Vec::new() },
         Leg::Walk(Duration(walks.1)),
     ];
-    Alternative { mode, legs, time, ln_path_size }
+    Alternative { mode, legs, time, ln_path_size, draw: 0 }
 }
 
 /// A journey of `rides` rides of awkward lengths, the traveller leaving its door at second 0.
@@ -78,6 +78,7 @@ fn journey(k: u32, rides: u32) -> Alternative {
         legs,
         time: f64::from(last.get()) + egress,
         ln_path_size: 0.0,
+        draw: 0,
     }
 }
 
@@ -128,7 +129,12 @@ fn the_cost_the_loop_reports_is_the_cost_the_choice_reads_to_the_bit() {
     let rows: Vec<Row<'_>> = set
         .iter()
         .zip(&attributes)
-        .map(|(a, x)| Row { attributes: x, mode: a.mode, nest: u32::from(a.mode.as_u8()) })
+        .map(|(a, x)| Row {
+            attributes: x,
+            mode: a.mode,
+            nest: u32::from(a.mode.as_u8()),
+            draw: a.draw,
+        })
         .collect();
     for class in 0..2 {
         let traveller = Traveller { trip: TripId::new(0), class: UserClassId::from_index(class) };

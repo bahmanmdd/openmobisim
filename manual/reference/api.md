@@ -230,7 +230,8 @@ The parameters `run` reads, each a keyword:
 | `boarding_slack` | `int` | s |
 | `max_rides` | `int` | rides |
 | `nearby_stops` | `int` | searches per trip end |
-| `max_car_routes` | `int` | routes per origin-destination pair |
+| `max_car_routes` | `int` | car routes per traveller or per origin-destination pair |
+| `max_car_routes_per` | `"traveller"` or `"pair"` | name |
 | `max_transit_journeys` | `int` | journeys per trip |
 | `choice` | `"logit"` or `"deterministic"` | name |
 | `coefficients` | `dict` from every class id to its sixteen numbers, in the order of the columns of the choice row ([the coefficient tables](record.md#the-coefficients-of-a-class)) | cost per minute, per transfer, per euro, per unit, per alternative |
@@ -248,7 +249,7 @@ The parameters `run` reads, each a keyword:
 | `window` or `out` missing | `TypeError` |
 | A demand built on another network or on another transit than the ones given | `ValueError` |
 | An empty or reversed window: `ValueError`. A second below 0 or above 2³² − 1: `OverflowError`. A window past 24 h is accepted, up to an end that, moved up to a whole number of `link_bin`, stays below 2³² − 1 s; beyond that: `ValueError`. | `ValueError` or `OverflowError`, as said |
-| `choice` that is not one of the two names; a class without coefficients; a coefficient row for no class; a nest scale outside (0, 1]; a seed outside 0 to 2⁶³ − 1 | `ValueError` naming it |
+| `choice` or `max_car_routes_per` that is not one of its two names; a class without coefficients; a coefficient row for no class; a nest scale outside (0, 1]; a seed outside 0 to 2⁶³ − 1 | `ValueError` naming it |
 | `link_bin`, `iteration_cap`, `max_rides`, `nearby_stops`, `max_car_routes` or `max_transit_journeys` zero | `ValueError` |
 | With a timetable, a class whose coefficient of a transit time or of the transfers is negative or not finite | `ValueError` |
 | An `out` in which one of the five output names is one of the run's input files (canonical paths compared) | `ValueError` naming the file, before the run starts; the input is left as it is |

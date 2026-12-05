@@ -29,8 +29,8 @@ new choice, and when the run stops.
 
 - An **alternative** is a mode with three legs: a walk from the door, then a route on the network (by car, bike or on
   foot) or a journey on the timetable, then a walk to the door.
-- A traveller's **set** holds the alternatives the search has found for it so far. A set only grows: an alternative,
-  once in, stays in its place for the whole run.
+- A traveller's **set** holds the alternatives the search has found for it so far. An alternative, once in, stays in
+  its place, except a car route whose place a faster one takes under the limit on car routes.
 - A **cost** is the choice model's sum of coefficient times attribute over the attributes of an alternative (minutes of each
   kind of time, transfers, euros, the mode's constant); lower is better.
 - Iterations are numbered from 0. The letter $k$ is the iteration's number.
@@ -39,7 +39,7 @@ new choice, and when the run stops.
 
 ### Search
 
-% src: crates/loop/README.md ("Search", "Car routes per origin-destination pair", "What the choice is over")
+% src: crates/loop/README.md ("Search", "Car routes per traveller", "Car routes per origin-destination pair", "What the choice is over")
 
 Cars are searched at every iteration: for each traveller who may drive, the fastest route at the link times of the last
 loading, from its own departure. Bikes, walkers and transit are searched at iteration 0 only, because their times never
@@ -49,11 +49,13 @@ A route that is not yet in the traveller's set is added to it. It counts as **fo
 that of every alternative of the same mode already in the set (the first alternative of a mode always counts). The cost
 is compared without the path-size term, which is explained on the [choice page](choice.md).
 
-So a set holds, per mode, the fastest route at iteration 0; for cars also every route that was the fastest at some
-later iteration's times; and the transit journeys offered at iteration 0. It is not every route of the network: a car
-route that is never the fastest at any iteration is never offered. The number of distinct car routes that the trips
-of one origin-destination pair (the same car origin node and the same car destination node) may gather is limited by
-`max_car_routes` (6 by default); a route new to an origin-destination pair at its limit is not added, and none is replaced ([Routes and route sets](search.md)).
+So a set holds, per mode, the fastest route at iteration 0; for cars also the routes that were the fastest at later
+iterations' times; and the transit journeys offered at iteration 0. It is not every route of the network: a car
+route that is never the fastest at any iteration is never offered. A set holds at most `max_car_routes` car routes (6
+by default): a car route found for a set at the limit takes the place of the set's costliest car route other than the
+one the traveller holds. With `max_car_routes_per = "pair"` the limit counts instead the distinct car routes of the
+trips with the same car origin node and the same car destination node, and a route new to such a pair at its limit
+is not added ([Routes and route sets](search.md)).
 
 ### Choose
 
@@ -265,7 +267,8 @@ A run that the rule stops can therefore still be short of equilibrium. How far i
 | `step_exponent` | none | 0.75 | The exponent $a$ of the share offered a new choice under the logit; not read under the least-cost choice |
 | `iteration_cap` | iterations | 50 | The most iterations |
 | `iteration_floor` | iterations | 0 | The iterations before which the stopping rule is not read |
-| `max_car_routes` | routes per origin-destination pair | 6 | The distinct car routes the trips of one origin-destination pair may gather |
+| `max_car_routes` | car routes per traveller or per origin-destination pair | 6 | The car routes a traveller's set may hold, or the distinct car routes the trips of one origin-destination pair may gather |
+| `max_car_routes_per` | name | `"traveller"` | Whether `max_car_routes` counts per traveller (`"traveller"`) or per origin-destination pair (`"pair"`) |
 | `seed` | none | 0 | The tastes of the travellers and who is offered a new choice ([Reproducibility](reproducibility.md)) |
 
 All are keywords of `run`, or keys under `[parameters]` of a settings file. Their sources are on the

@@ -10,8 +10,10 @@ platform's) only. It knows nothing of links, routes, timetables or the network.
   `time_s`, `money_eur`, `ln_path_size`), the run's number of user classes, and per class one
   coefficient per column. Fixed once built.
 - Per choice, a `Traveller { trip, class }` and the alternatives as `Row
-  { attributes, mode, nest }`: the attributes one per column, in the columns' order and units;
-  the mode, a label nothing here reads; the nest, a `u32` (rows with the same nest share it).
+  { attributes, mode, nest, draw }`: the attributes one per column, in the columns' order and
+  units; the mode, a label nothing here reads; the nest, a `u32` (rows with the same nest share
+  it); the draw, a `u32`, the address of the row's taste draw (the caller gives each row of a
+  choice its own and keeps an alternative's for the run).
 - For the logit family, the nest scale `μ` in (0, 1] and the run's seed (`RngKey`).
 
 ## Outputs
@@ -47,13 +49,14 @@ of 1 on each of the loop's time columns and 0 on the rest: its cost is in minute
 - Sampling is exact, by Gumbel-max in two stages: the nest of greatest `μ I_n + ε_n`, then in it
   the row of greatest `v_j + ε_j`, each `ε` an independent standard Gumbel draw.
 - The draws come from the choice stream of the run's seed, at addresses made of the trip and the
-  row's index or the nest's id: row `j` at block `j / 8`, word `2 (j mod 8)`; nest `n` at block
-  `n / 8`, word `2 (n mod 8) + 1`. No two draws share a bit; two nests with different ids never
-  share a draw.
+  row's draw address or the nest's id: a row with draw address `d` at block `d / 8`, word
+  `2 (d mod 8)`; nest `n` at block `n / 8`, word `2 (n mod 8) + 1`. No two draws share a bit;
+  two rows with different draw addresses, and two nests with different ids, never share a draw.
 - The draws are the traveller's taste, fixed for the whole run: they depend on its trip, the
-  row's position in its set (the set is append-only, so a position is stable) or the nest id,
-  and the seed, never on the iteration. The choice changes only when the costs change, and is
-  the same in any order, on any thread, over two runs.
+  row's draw address (which the caller keeps for an alternative for the run) or the nest id,
+  and the seed, never on the iteration nor on the row's position among the rows. The choice
+  changes only when the costs change, and is the same in any order, on any thread, over two
+  runs.
 
 ## Errors
 Refused when built: a class's coefficients not one per column, a coefficient not finite, a
@@ -85,4 +88,6 @@ nest of 288 s and 345.6 s routes against a 3 000 s walk at 0.03 per minute, `P(w
 `P(short | car)` by hand at `μ` of 0.5 and 1, 6 000 draws within three standard deviations; two
 classes over the same rows, `1 / (1 + e³)` and `1 / (1 + e⁻³)`; the deterministic least cost
 and its ties; the refusals; and determinism, the one self-comparison: 10 000 travellers give
-the same choices over two runs, in a shuffled order and on eight threads.
+the same choices over two runs, in a shuffled order and on eight threads; and a row's draw
+going with its address: the same rows in reverse order, each with its address, give every
+traveller the same alternative, and with each row's new position as its address they do not.

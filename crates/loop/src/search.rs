@@ -1,9 +1,10 @@
 //! Stage 1, search: the best alternative per mode open to the traveller at the current costs
 //! (for transit, at iteration 0 only, the earliest journey per number of rides, between any
-//! stops in reach and from and to each of the nearest few alone), appended to the traveller's
-//! set if new: a car route new to its origin-destination pair only while the pair holds fewer
-//! than `max_car_routes` routes (a traveller's first car route always), and of the journeys at
-//! most `max_transit_journeys`, the cheapest.
+//! stops in reach and from and to each of the nearest few alone), added to the traveller's set
+//! if new; a car route under `max_car_routes`, counted per traveller (in place of the set's
+//! costliest car route other than the one held, once the set holds the limit) or per
+//! origin-destination pair (only while the pair holds fewer routes), a traveller's first car
+//! route always; of the journeys at most `max_transit_journeys`, the cheapest.
 
 use std::collections::HashSet;
 
@@ -19,8 +20,9 @@ use rayon::prelude::*;
 use crate::alternative::{Alternative, Leg, path_sizes, price};
 use crate::context::Context;
 use crate::parameters::{
-    TRANSIT_ACCESS_MIN, TRANSIT_EGRESS_MIN, TRANSIT_FIRST_WAIT_MIN, TRANSIT_IN_VEHICLE_MIN,
-    TRANSIT_TRANSFER_WAIT_MIN, TRANSIT_TRANSFER_WALK_MIN, TRANSIT_TRANSFERS,
+    CarRoutesPer, TRANSIT_ACCESS_MIN, TRANSIT_EGRESS_MIN, TRANSIT_FIRST_WAIT_MIN,
+    TRANSIT_IN_VEHICLE_MIN, TRANSIT_TRANSFER_WAIT_MIN, TRANSIT_TRANSFER_WALK_MIN,
+    TRANSIT_TRANSFERS,
 };
 use crate::whole;
 
@@ -173,7 +175,7 @@ fn journey_legs(
             Leg::Walk(journey.egress.1),
         ];
         let time = price(times, ctx.start(), ctx.departure[i], &legs, ctx.trip(i));
-        let priced = Alternative { mode: Mode::Transit, legs, time, ln_path_size: 0.0 };
+        let priced = Alternative { mode: Mode::Transit, legs, time, ln_path_size: 0.0, draw: 0 };
         let cost = ctx.parameters.cost(ctx.class[i], &priced.attributes());
         let runs: Vec<TransitRunId> = journey.rides.iter().map(|r| r.run).collect();
         match kept.iter_mut().find(|k| k.0 == runs) {
@@ -199,8 +201,8 @@ fn journey_legs(
     kept.into_iter().map(|k| k.2).collect()
 }
 
-/// Hold the car routes the search found (`by_trip`, per trip) to `max_car_routes` per
-/// origin-destination pair (`Context::car_pair`). A pair holds the distinct car routes in its
+/// Under the limit per pair, hold the car routes the search found (`by_trip`, per trip) to
+/// `max_car_routes` per origin-destination pair (`Context::car_pair`). A pair holds the distinct car routes in its
 /// travellers' `sets`. A route new to its traveller's set and to the pair is kept only while the
 /// pair holds fewer than the limit, the trips taken in trip order; otherwise it is dropped here,
 /// so it is neither offered nor counted as found. It never replaces a route. A traveller's first
@@ -276,13 +278,41 @@ fn candidates(
     out
 }
 
-/// Append the candidates to `set`; count 1 when one of them is cheaper, without the path-size
-/// term, than every alternative of its mode the set held before (the first of a mode counts).
+/// Where a new alternative of `mode` goes in `set`, of which its traveller holds the one at
+/// `held`: at the end, or, for a car route under the limit per traveller in a set holding
+/// `max_car_routes` car routes, in place of the set's costliest car route by `cost` (ties to the
+/// first in the set) other than the one held; `None` when there is none such (a limit of 1 and
+/// the traveller holding its car route): the route is not offered.
+fn place(
+    ctx: &Context<'_>,
+    set: &[Alternative],
+    held: Option<u32>,
+    mode: Mode,
+    cost: impl Fn(&Alternative) -> f64,
+) -> Option<usize> {
+    let cars = || (0..set.len()).filter(|&j| set[j].mode == Mode::Car);
+    let per_traveller = ctx.parameters.max_car_routes_per == CarRoutesPer::Traveller;
+    if mode != Mode::Car
+        || !per_traveller
+        || cars().count() < ctx.parameters.max_car_routes as usize
+    {
+        return Some(set.len());
+    }
+    cars()
+        .filter(|&j| held != u32::try_from(j).ok())
+        .max_by(|&a, &b| cost(&set[a]).total_cmp(&cost(&set[b])).then(b.cmp(&a)))
+}
+
+/// Add the candidates to trip `i`'s `set`, of which it holds the one at `held`, each where
+/// [`place`] puts it, with the next draw address; count 1 when one of those offered is cheaper,
+/// without the path-size term, than every alternative of its mode the set held before (the
+/// first of a mode counts). A replaced route is never the one held, so `held` stays its index.
 fn offer(
     ctx: &Context<'_>,
     times: &LinkTimes,
     i: usize,
     set: &mut Vec<Alternative>,
+    held: Option<u32>,
     candidates: Vec<(Mode, Vec<Leg>)>,
 ) -> u64 {
     let class = ctx.class[i];
@@ -294,32 +324,41 @@ fn offer(
     }
     let mut found = false;
     for (mode, legs) in candidates {
+        let Some(at) = place(ctx, set, held, mode, cost) else { continue };
         let time = price(times, ctx.start(), ctx.departure[i], &legs, ctx.trip(i));
-        let alternative = Alternative { mode, legs, time, ln_path_size: 0.0 };
+        let draw = set.iter().map(|a| a.draw + 1).max().unwrap_or(0);
+        let alternative = Alternative { mode, legs, time, ln_path_size: 0.0, draw };
         if cost(&alternative) < cheapest[usize::from(mode.as_u8())] {
             found = true;
         }
-        set.push(alternative);
+        if at == set.len() {
+            set.push(alternative);
+        } else {
+            set[at] = alternative;
+        }
     }
     u64::from(found)
 }
 
-/// The search stage: every trip's sets grown by what the search found at `times`, the path
-/// sizes of a set that grew rewritten over its new members (the logit's choice that follows
-/// reads them; a path size depends on who is in the set, not on the reading); the count of
-/// trips for which
-/// it found an alternative cheaper, without the path-size term, than every alternative of its
-/// mode in their set (the first alternative of a mode counts): a route that beats the routes
-/// of its mode changes what the traveller can do, whatever the other modes cost.
+/// The search stage: every trip's set, of which it holds the alternative at `chosen`, given
+/// what the search found at `times`, the path sizes of a set that changed rewritten over its
+/// new members (the logit's choice that follows reads them; a path size depends on who is in
+/// the set, not on the reading); the count of trips for which it found an alternative cheaper,
+/// without the path-size term, than every alternative of its mode in their set (the first
+/// alternative of a mode counts): a route that beats the routes of its mode changes what the
+/// traveller can do, whatever the other modes cost.
 pub(crate) fn search(
     ctx: &Context<'_>,
     times: &LinkTimes,
     sets: &mut [Vec<Alternative>],
+    chosen: &[Option<u32>],
     iteration: u32,
 ) -> u64 {
     let mut routes: Vec<(Mode, Vec<Option<Route>>)> =
         modes_at(iteration).iter().map(|&m| (m, routes_by(ctx, times, m))).collect();
-    if let Some((_, by_trip)) = routes.iter_mut().find(|(m, _)| *m == Mode::Car) {
+    if ctx.parameters.max_car_routes_per == CarRoutesPer::Pair
+        && let Some((_, by_trip)) = routes.iter_mut().find(|(m, _)| *m == Mode::Car)
+    {
         limit_car_routes(ctx, sets, by_trip);
     }
     let journeys = if iteration == 0 { journeys(ctx) } else { vec![Vec::new(); ctx.trip_count()] };
@@ -328,7 +367,7 @@ pub(crate) fn search(
         .map(|(i, set)| {
             let found = candidates(ctx, times, i, set, &routes, &journeys);
             let grew = !found.is_empty();
-            let cheaper = offer(ctx, times, i, set, found);
+            let cheaper = offer(ctx, times, i, set, chosen[i], found);
             if grew {
                 path_sizes(ctx.network, set);
             }

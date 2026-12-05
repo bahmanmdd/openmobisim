@@ -374,7 +374,7 @@ pub fn run(
     let mut realised = None;
     for k in 0..parameters.iteration_cap {
         let t0 = Instant::now();
-        let found = search(&ctx, &times, &mut sets, k);
+        let found = search(&ctx, &times, &mut sets, &chosen, k);
         let t1 = Instant::now();
         let counts = choose(&ctx, &model, &sets, &mut chosen, k)?;
         let t2 = Instant::now();

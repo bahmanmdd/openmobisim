@@ -192,7 +192,7 @@ fn path_size_is_computed_for_car_routes_and_is_0_for_bike_and_walk_routes() {
                 Leg::Walk(Duration(0.0)),
             ];
             // A stale value, to see it rewritten.
-            set.push(Alternative { mode, legs, time: 100.0, ln_path_size: 0.5 });
+            set.push(Alternative { mode, legs, time: 100.0, ln_path_size: 0.5, draw: 0 });
         }
     }
     path_sizes(&net, &mut set);
@@ -247,7 +247,7 @@ fn three_car_routes_take_the_path_size_by_length_over_the_routes_using_each_link
                 Leg::Walk(Duration(0.0)),
             ];
             // A stale value, to see it rewritten.
-            Alternative { mode: Mode::Car, legs, time: 100.0, ln_path_size: 0.5 }
+            Alternative { mode: Mode::Car, legs, time: 100.0, ln_path_size: 0.5, draw: 0 }
         })
         .collect();
     path_sizes(&net, &mut set);
@@ -286,7 +286,7 @@ fn a_transit_row_with_a_car_leg_before_its_journey_is_refused() {
         Leg::Journey(one_ride(true)),
         Leg::Walk(Duration(22.5)),
     ];
-    let a = Alternative { mode: Mode::Transit, legs, time: 1_522.5, ln_path_size: 0.0 };
+    let a = Alternative { mode: Mode::Transit, legs, time: 1_522.5, ln_path_size: 0.0, draw: 0 };
     let _ = a.attributes();
 }
 
@@ -298,6 +298,6 @@ fn a_transit_row_with_a_car_leg_before_its_journey_is_refused() {
 fn a_transit_row_whose_journey_has_no_ride_is_refused() {
     let legs =
         vec![Leg::Walk(Duration(22.5)), Leg::Journey(one_ride(false)), Leg::Walk(Duration(22.5))];
-    let a = Alternative { mode: Mode::Transit, legs, time: 1_522.5, ln_path_size: 0.0 };
+    let a = Alternative { mode: Mode::Transit, legs, time: 1_522.5, ln_path_size: 0.0, draw: 0 };
     let _ = a.attributes();
 }

@@ -12,7 +12,7 @@ pure Rust, not the platform's), nothing else.
   defaulted; a whole number of link bins long (else its end is moved up to one, below).
 - `Parameters` (defaults and their sources in `PARAMETERS.md`): `link_bin` (s), `iteration_cap`,
   `iteration_floor`, `seed`, `boarding_slack` (s), `max_rides`, `nearby_stops`, `max_car_routes`,
-  `max_transit_journeys`, `choice`
+  `max_car_routes_per` (traveller or pair), `max_transit_journeys`, `choice`
   (deterministic or logit), `nest_scale`, `step_exponent`, and per user class the sixteen coefficients of the
   choice row (below).
 
@@ -50,14 +50,17 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   the destination's) or a journey on the timetable, then a walk. An alternative of another shape
   is a fault of the program, refused with a message naming the legs it has where a journey's
   parts are priced, and where a trip is loaded and its outcome taken; a car, bike or walk
-  alternative of another shape would still be priced until it is chosen and loaded. A set is
-  append-only, so an
-  alternative keeps its position and the traveller's taste (its random draw, fixed for the run:
+  alternative of another shape would still be priced until it is chosen and loaded. An
+  alternative keeps its position in the set until a car route takes its place (below), and its
+  draw address for the run: one more than the largest of its set when it entered, so a route
+  that takes another's place never takes its draw (that draw had lost to the route the traveller
+  holds), and while nothing of the set was replaced the address is the position. The address
+  fixes the traveller's taste for the alternative (its random draw, fixed for the run:
   `crates/choice/README.md`).
 - **Search:** cars every iteration (`fastest_many` on the last loading's reading, free flow at
   iteration 0); bikes, walkers and transit at iteration 0 only, since their costs never change
-  in release 0.2, a property, not an option. A route not yet in the set is appended (a car route
-  new to its origin-destination pair only while the pair holds fewer than `max_car_routes` routes, below); it is *found* when
+  in release 0.2, a property, not an option. A route not yet in the set is added (a car route
+  under `max_car_routes`, below); it is *found* when
   its cost without the path-size term (the sum with that column left out) is strictly below
   that of every alternative of its mode in the set (the first alternative of a mode counts as found): a faster car route counts
   for a traveller whose bike is cheaper still. A set that grew has its path sizes rewritten at once, so
@@ -81,19 +84,29 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   `max_transit_journeys` are offered: when more were found, that many, the cheapest for the
   traveller (its class's cost, ties to the first found), in the order found. A limit can drop the
   traveller's earliest journey, which may be the only one arriving within the window.
-- **Car routes per origin-destination pair:** a pair is the trips with the same car origin
-  node and destination node, and holds the distinct car routes in its travellers' sets. A car
-  route the search finds that is new to its traveller's set and to the pair is appended only
-  while the pair holds fewer than `max_car_routes`, the trips taken in trip order (so the same
-  at any thread count); otherwise it is not offered and not counted as found, and it replaces
-  no route (sets stay append-only): a faster route found by a pair at its limit is lost, the
-  limit's price (on Delft at 6, the mean car trip 1.3 % longer than without a limit). A
+- **Car routes per traveller** (`max_car_routes_per = "traveller"`, the default): a traveller's
+  set holds at most `max_car_routes` car routes. A car route the search finds for a set that
+  holds the limit takes the place of the set's costliest car route other than the one the
+  traveller holds (its cost without the path-size term at the times the search reads, ties to
+  the first in the set); the held route is never replaced, so the index of the one held stays.
+  The search's route is the fastest at those times, so it is never dearer than the one it
+  replaces, and no faster route is refused, except at a limit of 1 to a traveller holding its
+  only car route, where there is no other to replace: the new route is not offered and not
+  counted as found. Each set is changed by its own traveller's search alone, so the result is
+  the same at any thread count. A limit at least as large as the routes any traveller finds
+  changes nothing.
+- **Car routes per origin-destination pair** (`max_car_routes_per = "pair"`): a pair is the
+  trips with the same car origin node and destination node, and holds the distinct car routes
+  in its travellers' sets. A car route the search finds that is new to its traveller's set and
+  to the pair is appended only while the pair holds fewer than `max_car_routes`, the trips taken
+  in trip order (so the same at any thread count); otherwise it is not offered and not counted
+  as found, and it replaces no route: a faster route found by a pair at its limit is lost. A
   traveller's first car route is always appended, so no car driver is left without one; a pair
   whose travellers' first routes differ (routes of equal time whose tie the departure second
   breaks one way or the other) can hold more than the limit. A limit at least as large as the
-  routes any pair finds changes nothing. A pair whose sets hold so few
-  car routes, repeats counted, that every new one fits is not looked into, so a high limit
-  costs one pass over the trips per iteration.
+  routes any pair finds changes nothing. A pair whose sets hold so few car routes, repeats
+  counted, that every new one fits is not looked into, so a high limit costs one pass over the
+  trips per iteration.
 - **Choose:** one row per alternative of sixteen columns, a utility per mode, times in
   minutes: `car_drive_min`, `bike_ride_min`, `walk_min`, `transit_in_vehicle_min`,
   `transit_access_min`, `transit_egress_min`, `transit_first_wait_min`,
@@ -308,10 +321,14 @@ links are right for the cars recorded); part 2, the flows; part 3, the choices (
 or the car share against the logit share at the times met; printed, not judged); then the
 mixed numbers that follow from the three (the mean trip, a queue's delay); by hand, the bike's 360 s and 405 s, the walker's 1 125 s, a journey at 922.5 s,
 the cheaper mode taken, the nearest stop tried alone and two journeys on one run
-(`tests/nearby_stops.rs`), the car routes a pair holds under
-`max_car_routes` (`tests/car_route_limit.rs`: three routes found one by one as background traffic fills the
-first two links; a limit of 1, 2, and one never reached, which changes nothing; two routes of equal length
-whose tie the departure second breaks, where every car driver keeps its first route at a limit of 1), the
+(`tests/nearby_stops.rs`), the car routes under `max_car_routes` (`tests/car_route_limit.rs`: three
+routes found one by one as background traffic fills the first two links, per pair at a limit of 1
+and 2, per traveller at 1, where every driver keeps its route, and at 2, where the third route
+reaches the sets and none holds more than two, and a limit never reached, which changes nothing
+either way; a cyclist whose two car routes queue, where a third takes the place of the costlier
+of the two, not of the first found, with the next draw address, and is refused per pair; two
+routes of equal length whose tie the departure second breaks, where every car driver keeps its
+first route at a limit of 1 per pair), the
 journeys kept by `max_transit_journeys` (two and three journeys, the cheapest found last), an empty route, an unfinished walker, the boarding slack and the most
 rides, the search weighing a journey's first wait and its waits at transfers each by its own
 coefficient (`tests/cheapest_journey.rs`), the refusals and the window's repairs, the stopping rule on hand-made rows; the choice row of each mode by hand

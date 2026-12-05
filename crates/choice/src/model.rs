@@ -41,17 +41,19 @@
 //!
 //! | Draw | Address (trip, block) | Word of the block |
 //! |---|---|---|
-//! | `ε_j` of the row at index `j` | (trip, `j / 8`) | `2 · (j mod 8)` |
+//! | `ε_j` of the row with draw address `d` | (trip, `d / 8`) | `2 · (d mod 8)` |
 //! | `ε_n` of the nest with id `n` | (trip, `n / 8`) | `2 · (n mod 8) + 1` |
 //!
-//! So no two draws share a bit: two rows, or two nests, differ in their address or their
-//! word, and a row and a nest in the parity of their word. The nest id is a `u32` by type and
-//! enters the address as it is: two nests with different ids never share a draw.
+//! So no two draws share a bit: two rows with different draw addresses, or two nests, differ in
+//! their address or their word, and a row and a nest in the parity of their word. The nest id is
+//! a `u32` by type and enters the address as it is: two nests with different ids never share a
+//! draw.
 //!
 //! The draws are the traveller's taste, fixed for the whole run: they depend on its trip, the
-//! row's position in its set (the set is append-only, so a position is stable) or the nest id,
-//! and the seed, never on the iteration. The choice changes only when the costs change, and is
-//! the same whatever order travellers are asked in and on whatever thread.
+//! row's draw address (`Row::draw`, which the caller keeps for an alternative for the run) or
+//! the nest id, and the seed, never on the iteration nor on the row's position among the rows.
+//! The choice changes only when the costs change, and is the same whatever order travellers are
+//! asked in and on whatever thread.
 
 use openmobisim_types::ids::EntityId;
 use openmobisim_types::rng::{DrawAddress, DrawBlock, RngKey, Stream, StreamRng};
@@ -76,7 +78,8 @@ struct Draws<'a> {
 }
 
 impl Draws<'_> {
-    /// The standard Gumbel draw of the row at index `index`, or of the nest with id `index`.
+    /// The standard Gumbel draw of the row with draw address `index`, or of the nest with id
+    /// `index`.
     fn gumbel(&mut self, kind: Kind, index: u32) -> f64 {
         let at = index / PER_BLOCK;
         let block = match self.last {
@@ -254,13 +257,13 @@ impl Choice for Logit {
             return Ok(only);
         }
         let mut row = (f64::NEG_INFINITY, members[0]);
-        for (j, (&x, &m)) in (0u32..).zip(v.iter().zip(&nests.of)) {
+        for (j, (&x, &m)) in v.iter().zip(&nests.of).enumerate() {
             if m != nest.1 {
                 continue;
             }
-            let value = x + draws.gumbel(Kind::Row, j);
+            let value = x + draws.gumbel(Kind::Row, rows[j].draw);
             if value > row.0 {
-                row = (value, j as usize);
+                row = (value, j);
             }
         }
         Ok(row.1)

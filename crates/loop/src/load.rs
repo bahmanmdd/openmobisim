@@ -205,7 +205,8 @@ mod tests {
         let ctx = context(&network, &demand, &parameters);
         let route = Leg::Route { mode: Mode::Car, links: vec![link] };
         let legs = vec![Leg::Walk(Duration(0.0)), route.clone(), route, Leg::Walk(Duration(0.0))];
-        let alternative = Alternative { mode: Mode::Car, legs, time: 144.0, ln_path_size: 0.0 };
+        let alternative =
+            Alternative { mode: Mode::Car, legs, time: 144.0, ln_path_size: 0.0, draw: 0 };
         let _ = vehicle(&ctx, 0, &alternative);
     }
 
@@ -230,7 +231,8 @@ mod tests {
             Leg::Walk(Duration(0.0)),
             Leg::Route { mode: Mode::Walk, links: Vec::new() },
         ];
-        let alternative = Alternative { mode: Mode::Car, legs, time: 144.0, ln_path_size: 0.0 };
+        let alternative =
+            Alternative { mode: Mode::Car, legs, time: 144.0, ln_path_size: 0.0, draw: 0 };
         let _ = realise(&ctx, &loading, &[vec![alternative]], &[Some(0)]);
     }
 }

@@ -74,7 +74,7 @@ fn no_rows_a_short_row_an_unknown_class_and_a_cost_that_is_not_finite_are_refuse
     let models: [&dyn Choice; 2] = [&logit, &best];
     let who = traveller(0, 0);
     let (one, none, infinite) = ([60.0], [], [f64::INFINITY]);
-    let row = |attributes| Row { attributes, mode: Mode::Car, nest: 0 };
+    let row = |attributes| Row { attributes, mode: Mode::Car, nest: 0, draw: 0 };
     for model in models {
         assert_eq!(model.choose(&who, &[]), Err(ChoiceError::NoRows));
         assert_eq!(model.probabilities(&who, &[]), Err(ChoiceError::NoRows));
