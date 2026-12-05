@@ -293,31 +293,33 @@ for r in rows:
 
 ```text
 0 1282.0 4689 100.0 0.00 100.00 0.00
-1 959.5 0 59.2 18.76 34.52 12.78
-2 906.1 0 43.5 8.75 15.73 11.37
-3 878.3 0 35.4 5.74 9.88 10.87
-4 868.7 0 30.2 3.78 2.49 8.75
-5 865.9 0 26.3 2.71 1.81 7.17
-6 866.3 0 23.2 1.94 1.84 6.24
-7 864.3 0 21.3 1.47 0.73 5.37
-8 865.4 0 19.5 1.08 0.52 4.78
-9 865.5 0 17.7 0.96 0.55 4.20
-10 865.2 0 16.6 0.68 0.36 3.84
+1 959.3 0 59.2 18.77 34.53 12.79
+2 906.2 0 43.5 8.89 16.52 11.58
+3 872.5 0 35.4 6.01 12.94 11.30
+4 863.3 0 30.2 4.09 6.02 9.55
+5 862.7 0 26.3 3.13 3.89 8.29
+6 862.3 0 23.2 2.22 2.98 7.10
+7 860.9 0 21.3 1.63 1.34 6.08
+8 861.7 0 19.5 1.25 1.13 5.37
+9 861.3 0 17.7 1.04 0.86 4.66
+10 861.5 0 16.6 0.80 0.54 4.23
+11 862.0 0 15.6 0.71 0.35 3.76
 ```
 
 | Iteration | Mean trip time of finished trips (s) | Unfinished trips | Offered a new choice (% of trips) | Switched (% of trips) | Found a cheaper alternative (% of trips) | Would change (% of trips) |
 |---|---|---|---|---|---|---|
 | 0 | 1 282.0 | 4 689 | 100.0 | 0.00 | 100.00 | 0.00 |
-| 1 | 959.5 | 0 | 59.2 | 18.76 | 34.52 | 12.78 |
-| 2 | 906.1 | 0 | 43.5 | 8.75 | 15.73 | 11.37 |
-| 3 | 878.3 | 0 | 35.4 | 5.74 | 9.88 | 10.87 |
-| 4 | 868.7 | 0 | 30.2 | 3.78 | 2.49 | 8.75 |
-| 5 | 865.9 | 0 | 26.3 | 2.71 | 1.81 | 7.17 |
-| 6 | 866.3 | 0 | 23.2 | 1.94 | 1.84 | 6.24 |
-| 7 | 864.3 | 0 | 21.3 | 1.47 | 0.73 | 5.37 |
-| 8 | 865.4 | 0 | 19.5 | 1.08 | 0.52 | 4.78 |
-| 9 | 865.5 | 0 | 17.7 | 0.96 | 0.55 | 4.20 |
-| 10 | 865.2 | 0 | 16.6 | 0.68 | 0.36 | 3.84 |
+| 1 | 959.3 | 0 | 59.2 | 18.77 | 34.53 | 12.79 |
+| 2 | 906.2 | 0 | 43.5 | 8.89 | 16.52 | 11.58 |
+| 3 | 872.5 | 0 | 35.4 | 6.01 | 12.94 | 11.30 |
+| 4 | 863.3 | 0 | 30.2 | 4.09 | 6.02 | 9.55 |
+| 5 | 862.7 | 0 | 26.3 | 3.13 | 3.89 | 8.29 |
+| 6 | 862.3 | 0 | 23.2 | 2.22 | 2.98 | 7.10 |
+| 7 | 860.9 | 0 | 21.3 | 1.63 | 1.34 | 6.08 |
+| 8 | 861.7 | 0 | 19.5 | 1.25 | 1.13 | 5.37 |
+| 9 | 861.3 | 0 | 17.7 | 1.04 | 0.86 | 4.66 |
+| 10 | 861.5 | 0 | 16.6 | 0.80 | 0.54 | 4.23 |
+| 11 | 862.0 | 0 | 15.6 | 0.71 | 0.35 | 3.76 |
 
 How to read it:
 
@@ -326,14 +328,14 @@ How to read it:
   ([The loading](loading.md#the-window-and-unfinished-trips)).
 - **Nobody would change at iteration 0**: everyone has just chosen, on the free-flow times and the timetable. The
   loading then shows what those choices cost, and iteration 1 reads it, with the car routes its search found at those
-  times: 12.78 % of the trips would have changed had they been offered a new choice there.
+  times: 12.79 % of the trips would have changed had they been offered a new choice there.
 - **The offered share follows the formula**: 59.2 % at iteration 1 and 16.6 % at iteration 10, against
   $1/2^{0.75} = 59.5\ \%$ and $1/11^{0.75} = 16.6\ \%$. Each traveller is drawn independently, so the share
   offered scatters around the formula's value.
-- **The rule stops the run after iteration 10.** Its found share is 0.36 %, at most 0.5 %; and the means of iterations
-  6 to 10 lie between 864.3 s and 866.3 s, a range of 2.0 s, which is at most 0.3 % of 865.2 s (2.6 s). After iteration
-  9 the first condition failed: its found share was 0.55 %.
-- **The run is near, not at, its fixed point**: at the end 3.84 % of the travellers would still have taken another
+- **The rule stops the run after iteration 11.** Its found share is 0.35 %, at most 0.5 %; and the means of iterations
+  7 to 11 lie between 860.9 s and 862.0 s, a range of 1.1 s, which is at most 0.3 % of 862.0 s (2.6 s). After iteration
+  10 the first condition failed: its found share was 0.54 %.
+- **The run is near, not at, its fixed point**: at the end 3.76 % of the travellers would still have taken another
   alternative had they been offered a new choice.
 
 ## For bikes

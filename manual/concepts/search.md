@@ -235,51 +235,53 @@ print(run.stopped_by_rule)
 ```
 
 ```text
-1 4722 26.2
-2 5728 31.7
-3 4276 23.7
-4 2170 12.0
-5 812 4.5
-6 341 1.9
+1 4725 26.2
+2 5434 30.1
+3 2761 15.3
+4 2310 12.8
+5 1435 8.0
+6 1384 7.7
 0 100.0
-1 34.52
-2 15.73
-3 9.88
-4 2.49
-5 1.81
-6 1.84
-7 0.73
-8 0.52
-9 0.55
-10 0.36
+1 34.53
+2 16.52
+3 12.94
+4 6.02
+5 3.89
+6 2.98
+7 1.34
+8 1.13
+9 0.86
+10 0.54
+11 0.35
 True
 ```
 
 | Car routes in the set at the end of the run (count) | Trips with the car as their only mode (count) | Share of those trips (%) |
 |---|---|---|
-| 1 | 4 722 | 26.2 |
-| 2 | 5 728 | 31.7 |
-| 3 | 4 276 | 23.7 |
-| 4 | 2 170 | 12.0 |
-| 5 | 812 | 4.5 |
-| 6 | 341 | 1.9 |
+| 1 | 4 725 | 26.2 |
+| 2 | 5 434 | 30.1 |
+| 3 | 2 761 | 15.3 |
+| 4 | 2 310 | 12.8 |
+| 5 | 1 435 | 8.0 |
+| 6 | 1 384 | 7.7 |
 
 | Iteration | Found share (% of the trips with an alternative) |
 |---|---|
 | 0 | 100.00 |
-| 1 | 34.52 |
-| 2 | 15.73 |
-| 3 | 9.88 |
-| 4 | 2.49 |
-| 5 | 1.81 |
-| 6 | 1.84 |
-| 7 | 0.73 |
-| 8 | 0.52 |
-| 9 | 0.55 |
-| 10 | 0.36 |
+| 1 | 34.53 |
+| 2 | 16.52 |
+| 3 | 12.94 |
+| 4 | 6.02 |
+| 5 | 3.89 |
+| 6 | 2.98 |
+| 7 | 1.34 |
+| 8 | 1.13 |
+| 9 | 0.86 |
+| 10 | 0.54 |
+| 11 | 0.35 |
 
 At iteration 0 every trip finds its first alternatives. From then on only car routes are new, and fewer at each
-iteration; the run stopped by its rule after the iteration at which 0.36 % of the trips found a cheaper alternative.
+iteration; the run stopped by its rule after the iteration at which 0.35 % of the trips found a cheaper alternative.
 The run took about 4 s on a laptop ([Run time](../guides/speed.md)).
 
 ## For bikes

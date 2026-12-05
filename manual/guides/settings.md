@@ -43,11 +43,11 @@ print(record["parameters"]["iteration_cap"], record["result"]["iterations"], rec
 ```
 
 ```text
-50 17 True
+50 35 True
 ```
 
 Every parameter the file leaves out took its default, and the record wrote each at the value used: the cap on the
-iterations is 50, the run made 17 and the stopping rule ended it. `run_file` takes the folder holding `run.toml`, or
+iterations is 50, the run made 35 and the stopping rule ended it. `run_file` takes the folder holding `run.toml`, or
 the path of the file itself, or nothing (the current folder). `out` is the folder the results go to; it is required.
 
 ## The keys
@@ -96,10 +96,10 @@ changed with them. The last row of each run's iterations table reads:
 
 | Run | Iterations | Mean trip time of the finished trips (min) | Unfinished trips | Travellers who would change their choice (%) |
 |---|---|---|---|---|
-| `my-run` (cap 50) | 17 | 18.94 | 0 | 3.2 |
-| `my-run-5` (cap 5) | 5 | 19.68 | 256 | 9.3 |
+| `my-run` (cap 50) | 35 | 19.07 | 0 | 2.3 |
+| `my-run-5` (cap 5) | 5 | 20.42 | 794 | 12.5 |
 
-A run stopped this early is far from settled: 9.3 % of the travellers would still change, and 256 travellers do not
+A run stopped this early is far from settled: 12.5 % of the travellers would still change, and 794 travellers do not
 reach their door within the window. What these columns measure is in [The iteration](../concepts/iteration.md).
 
 ## The rules

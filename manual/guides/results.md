@@ -67,8 +67,8 @@ bike       11.6
 walk        4.3
 Name: proportion, dtype: float64
 mode
-bike       12.85
-car         8.31
+bike       12.84
+car         8.23
 transit    28.26
 walk       24.81
 Name: travel_time_s, dtype: float64
@@ -102,10 +102,10 @@ car:488347925:00003309
  bin_start_s  cars  car_mean_s  bikes  walkers
        27000   296        24.4      0        0
        27300   403        24.4      0        0
-       27600   406        24.4      0        0
+       27600   403        24.4      0        0
        27900   414        24.4      0        0
-       28200   418        24.4      0        0
-       28500   422        24.4      0        0
+       28200   404        24.4      0        0
+       28500   417        24.4      0        0
 ```
 
 This link, 675 m of a four-lane motorway, takes about 400 cars per 5 minutes, and they cross it in 24.4 s on average,
@@ -172,21 +172,22 @@ print(run.stopped_by_rule)
 ```text
  iteration  mean_trip_time_s  unfinished  switch_share  would_change_share
          0         1282.0379        4689        0.0000              0.0000
-         1          959.4878           0        0.1876              0.1278
-         2          906.1184           0        0.0875              0.1137
-         3          878.2860           0        0.0574              0.1087
-         4          868.7285           0        0.0378              0.0875
-         5          865.9001           0        0.0271              0.0717
-         6          866.2897           0        0.0194              0.0624
-         7          864.3012           0        0.0147              0.0537
-         8          865.3540           0        0.0108              0.0478
-         9          865.4593           0        0.0096              0.0420
-        10          865.1509           0        0.0068              0.0384
+         1          959.3324           0        0.1877              0.1279
+         2          906.1915           0        0.0889              0.1158
+         3          872.5053           0        0.0601              0.1130
+         4          863.3423           0        0.0409              0.0955
+         5          862.6703           0        0.0313              0.0829
+         6          862.3208           0        0.0222              0.0710
+         7          860.9009           0        0.0163              0.0608
+         8          861.7031           0        0.0125              0.0537
+         9          861.2976           0        0.0104              0.0466
+        10          861.5396           0        0.0080              0.0423
+        11          861.9783           0        0.0071              0.0376
 True
 ```
 
 At iteration 0 everyone chooses on free-flow times, and 4 689 trips do not finish; from iteration 1 on, every trip
-finishes and the mean settles near 865 s (14.4 min). The stopping rule ended the run after 11
+finishes and the mean settles near 862 s (14.4 min). The stopping rule ended the run after 12
 iterations. `would_change_share` is, under the logit, the share of travellers who would have changed alternative
 had they been offered a new choice in the iteration, at the costs that choice read (0 at iteration 0, where everyone
 chooses); it is reported, never judged. Under the

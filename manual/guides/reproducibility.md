@@ -104,10 +104,10 @@ same run; another seed gives another run of the same model. For `dotnet`:
 
 | `seed` | Car (trips) | Bike (trips) | Walk (trips) | Transit (trips) | Mean trip time of the finished trips (min) | Iterations |
 |---|---|---|---|---|---|---|
-| 0 | 16 688 | 12 344 | 210 | 10 677 | 18.94 | 17 |
-| 1 | 16 781 | 12 228 | 206 | 10 704 | 18.89 | 18 |
+| 0 | 16 798 | 12 270 | 212 | 10 639 | 19.07 | 35 |
+| 1 | 16 893 | 12 172 | 205 | 10 649 | 19.04 | 35 |
 
-The two runs differ by up to 1 % of the car, bike or transit trips, and by 4 of about 210 walk trips. A difference of this size between two scenarios could be the
+The two runs differ by up to 1 % of the car, bike or transit trips, and by 7 of about 210 walk trips. A difference of this size between two scenarios could be the
 seed's: compare scenarios over several seeds.
 
 ## Threads

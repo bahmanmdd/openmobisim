@@ -103,21 +103,21 @@ print(still.slice(0, 1).to_pylist()[0])
 ```
 
 ```text
-39919 trips run; 26982 finished; 12937 unfinished; 0 without an alternative
+39919 trips run; 26933 finished; 12986 unfinished; 0 without an alternative
 the three add up to the trips run: True
-15.62 min: the mean over the finished trips
-[{'mode': 'bike', 'trip_id_count': 5304}, {'mode': 'car', 'trip_id_count': 3848}, {'mode': 'transit', 'trip_id_count': 3676}, {'mode': 'walk', 'trip_id_count': 109}]
+15.66 min: the mean over the finished trips
+[{'mode': 'bike', 'trip_id_count': 5237}, {'mode': 'car', 'trip_id_count': 4006}, {'mode': 'transit', 'trip_id_count': 3632}, {'mode': 'walk', 'trip_id_count': 111}]
 {'trip_id': 't00007', 'class_id': 'no_vehicle', 'departure_s': 29699, 'mode': 'walk', 'arrival_s': None, 'travel_time_s': None, 'finished': False, 'cost': 8.75, 'alternatives': 1}
 ```
 
 | Window | Trips run | Finished trips | Unfinished trips | Mean trip time of the finished trips (min) |
 |---|---|---|---|---|
-| 07:30 to 08:30 | 39 919 | 26 982 | 12 937 | 15.62 |
-| 07:30 to 09:30 (the published case) | 39 919 | 39 919 | 0 | 18.94 |
+| 07:30 to 08:30 | 39 919 | 26 933 | 12 986 | 15.66 |
+| 07:30 to 09:30 (the published case) | 39 919 | 39 919 | 0 | 19.07 |
 
-A third of the travellers are unfinished in the short window, and the mean of the others is 3.3 min below the mean of
-all. The 26 982 trips that finish in the short window have a mean of 15.62 min in the long window too, although the two
-runs are not identical trip by trip (they stop after 12 and 17 iterations): almost all of the difference between the
+A third of the travellers are unfinished in the short window, and the mean of the others is 3.4 min below the mean of
+all. The 26 933 trips that finish in the short window have a mean of 15.66 min in the long window too, although the two
+runs are not identical trip by trip (they stop after 25 and 35 iterations): almost all of the difference between the
 two rows comes from which trips are in the mean.
 
 How to read results with this in mind:
@@ -153,7 +153,7 @@ bins of the map's time slider and, when the window is not a whole number of the 
 % src: crates/loop/README.md ("Repairs": for bikes; "Bikes"); crates/loading/README.md ("Bikes")
 
 The window applies to every mode alike. A bike trip departing outside it is dropped, and one still riding at its end
-is unfinished: in the one-hour example above, 5 304 of the unfinished trips are by bike. A bike trip whose door is so
+is unfinished: in the one-hour example above, 5 237 of the unfinished trips are by bike. A bike trip whose door is so
 far from the bike network that the walk there would end after the window loses the bike from its set. A bike rides at
 one speed whatever the cars do, so whether a bike trip finishes depends on its departure, the length of its route,
 `bike_speed` and its walks between the doors and the bike network, never on congestion.

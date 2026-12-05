@@ -42,11 +42,11 @@ for stage in ("search_s", "choose_s", "load_s", "measure_s", "assess_s"):
 ```
 
 ```text
-search_s    0.56 s at iteration 0,  2.38 s over the 11 iterations
-choose_s    0.00 s at iteration 0,  0.03 s over the 11 iterations
-load_s      0.10 s at iteration 0,  1.19 s over the 11 iterations
-measure_s   0.02 s at iteration 0,  0.44 s over the 11 iterations
-assess_s    0.00 s at iteration 0,  0.05 s over the 11 iterations
+search_s    0.56 s at iteration 0,  2.38 s over the 12 iterations
+choose_s    0.00 s at iteration 0,  0.03 s over the 12 iterations
+load_s      0.10 s at iteration 0,  1.19 s over the 12 iterations
+measure_s   0.02 s at iteration 0,  0.44 s over the 12 iterations
+assess_s    0.00 s at iteration 0,  0.05 s over the 12 iterations
 ```
 
 In this run of Delft the search takes most of the time, then the loading. The summary page shows the same five sums
@@ -63,10 +63,10 @@ reading the inputs and writing the files included.
 
 | Case | Travellers | Links, all modes | Iterations | Run time (s) | Search at iteration 0 (s) | Search, later iterations together (s) | Load, all iterations (s) | Measure, all iterations (s) | Peak memory (GB) |
 |---|---|---|---|---|---|---|---|---|---|
-| `dotnet` | 39 919 | 408 | 17 | 0.8 | 0.1 | 0.2 | 0.2 | 0.1 | 0.26 |
-| `delft` | 37 649 | 88 512 | 11 | 4.1 | 0.5 | 1.5 | 1.1 | 0.4 | 1.05 |
-| `lyon` | 117 073 | 413 832 | 11 | 45.3 | 18.7 | 13.7 | 6.4 | 2.6 | 4.37 |
-| `amsterdam` | 198 252 | 489 167 | 9 | 53.6 | 22.8 | 15.9 | 7.5 | 2.8 | 5.01 |
+| `dotnet` | 39 919 | 408 | 35 | 0.8 | 0.1 | 0.2 | 0.2 | 0.1 | 0.26 |
+| `delft` | 37 649 | 88 512 | 12 | 4.1 | 0.5 | 1.5 | 1.1 | 0.4 | 1.05 |
+| `lyon` | 117 073 | 413 832 | 15 | 45.3 | 18.7 | 13.7 | 6.4 | 2.6 | 4.37 |
+| `amsterdam` | 198 252 | 489 167 | 12 | 53.6 | 22.8 | 15.9 | 7.5 | 2.8 | 5.01 |
 | `paris` | 243 203 | 520 684 | 6 | 77.2 | 58.8 | 4.1 | 3.6 | 0.9 | 8.39 |
 
 Two runs of one case can differ by a few seconds and, in peak memory, by up to about 1 GB.
@@ -78,7 +78,7 @@ What these five rows show:
 - **The first search is the largest single part in the three large cities**: 41 % of Lyon's run time, 43 % of
   Amsterdam's and 76 % of Paris's. It is the one search that covers bikes, walkers and public transport as well as
   cars. Paris has the most walk links of the five (426 740) and the most travellers.
-- **Each further iteration costs a car search, a loading and a measure.** In Lyon the ten later iterations took
+- **Each further iteration costs a car search, a loading and a measure.** In Lyon the fourteen later iterations took
   13.7 s of search, about 1.4 s each; in Paris the five later iterations took 4.1 s, about 0.8 s each. Paris also has
   the fewest cars: 25.7 % of its travellers drive, against 57.3 % in Lyon ([The cases](cases.md)).
 - **The number of travellers alone does not set the time**: `dotnet` has more travellers than Delft and runs in a
@@ -93,7 +93,7 @@ differ in all of them at once. For a case of your own, the stage seconds of a sh
 % src: crates/loop/README.md ("Stop"); PARAMETERS.md (`iteration_cap`, `iteration_floor`)
 
 A run iterates until its stopping rule holds, and at most `iteration_cap` times (50 by default). The five cases stop
-by the rule after 6 to 17 iterations; a run the rule does not stop runs to the cap. Lowering the cap shortens a run
+by the rule after 6 to 35 iterations; a run the rule does not stop runs to the cap. Lowering the cap shortens a run
 and can leave it less settled: the iterations table says by how much ([The settings file](settings.md) shows a run
 capped at 5 iterations, [The iteration](../concepts/iteration.md) the rule).
 
