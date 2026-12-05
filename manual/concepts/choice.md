@@ -204,7 +204,8 @@ A draw does not depend on the iteration, on the thread that computes it, or on t
 taken. Three properties follow:
 
 - **A traveller's choice changes only when costs change** (or when the search adds or replaces an alternative). An
-  alternative keeps its draw for the run, and a car route that takes another's place gets a draw of its own. Between
+  alternative keeps its draw for the run, even when it leaves the set and returns, and a car route that takes
+  another's place gets a draw of its own. Between
   two iterations a traveller does not flip between alternatives by chance.
 - **Two runs with the same seed, inputs and program on the same platform give identical results**, at any number of
   threads. [Reproducibility](reproducibility.md) gives the whole account.

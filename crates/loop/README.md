@@ -52,10 +52,11 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   parts are priced, and where a trip is loaded and its outcome taken; a car, bike or walk
   alternative of another shape would still be priced until it is chosen and loaded. An
   alternative keeps its position in the set until a car route takes its place (below), and its
-  draw address for the run: one more than the largest of its set when it entered, so a route
-  that takes another's place never takes its draw (that draw had lost to the route the traveller
-  holds), and while nothing of the set was replaced the address is the position. The address
-  fixes the traveller's taste for the alternative (its random draw, fixed for the run:
+  draw address for the run: one more than the largest of its set and of the routes it gave up
+  when it entered, so a route that takes another's place never takes its draw (that draw may
+  have lost to the route the traveller holds), and a route given up that is found again
+  returns with its own; while nothing of the set was replaced the address is the position. The
+  address fixes the traveller's taste for the alternative (its random draw, fixed for the run:
   `crates/choice/README.md`).
 - **Search:** cars every iteration (`fastest_many` on the last loading's reading, free flow at
   iteration 0); bikes, walkers and transit at iteration 0 only, since their costs never change
@@ -63,7 +64,7 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   under `max_car_routes`, below); it is *found* when
   its cost without the path-size term (the sum with that column left out) is strictly below
   that of every alternative of its mode in the set (the first alternative of a mode counts as found): a faster car route counts
-  for a traveller whose bike is cheaper still. A set that grew has its path sizes rewritten at once, so
+  for a traveller whose bike is cheaper still. A set that changed has its path sizes rewritten at once, so
   the logit's choice of the same iteration reads the path sizes of the set it chooses from. Transit offers, to a set without transit, every journey of
   `Raptor::by_rides`: for each number of rides that reaches the door earlier than every smaller
   number, the earliest journey with that many rides, fewest rides first (the last is the
@@ -89,6 +90,7 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   holds the limit takes the place of the set's costliest car route other than the one the
   traveller holds (its cost without the path-size term at the times the search reads, ties to
   the first in the set); the held route is never replaced, so the index of the one held stays.
+  A route given up that is found again at a later iteration returns with its taste draw.
   The search's route is the fastest at those times, so it is never dearer than the one it
   replaces, and no faster route is refused, except at a limit of 1 to a traveller holding its
   only car route, where there is no other to replace: the new route is not offered and not

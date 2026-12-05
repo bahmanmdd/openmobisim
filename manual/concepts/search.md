@@ -112,9 +112,10 @@ those of a choice over these sets.
 
 **An alternative keeps its taste.** An alternative keeps its place in the set until, under the limit below, a faster
 car route takes it. The choice model ties each traveller's random taste for an alternative to an address that the
-alternative gets when it enters the set and keeps for the whole run, one that no alternative of the set had before.
-So the taste does not change when the set changes, and a route that takes another's place gets a taste of its own,
-not the one of the route it replaces (see [Choice](choice.md)).
+alternative gets when it first enters the set and keeps for the whole run, one that no other alternative of the
+traveller has. So the taste does not change when the set changes: a route that takes another's place gets a taste
+of its own, not the one of the route it replaces, and a route given up that returns has the taste it had (see
+[Choice](choice.md)).
 
 **Found.** A new alternative counts as *found* when its cost, without the path-size term, is strictly below that of
 every alternative of the same mode already in the set; the first alternative of a mode always counts. The **found
@@ -146,7 +147,8 @@ car routes:
   times the search reads, other than the route the traveller holds. The route held is never replaced.
 - The new route is the fastest at those link times, so a faster route is never lost. Only at a limit of 1 does a
   traveller holding its one car route have no other route to give up: the new route is then not offered.
-- A route given up leaves the set; if it becomes the fastest again at a later iteration, the search finds it again.
+- A route given up leaves the set; if it becomes the fastest again at a later iteration, the search finds it again,
+  and it returns with the random taste it had.
 - A limit at least as large as the number of car routes any traveller finds changes nothing.
 
 **Per origin-destination pair** (`max_car_routes_per = "pair"`). An **origin-destination pair** is here the trips with

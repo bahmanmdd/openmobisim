@@ -202,16 +202,16 @@ fn journey_legs(
 }
 
 /// Under the limit per pair, hold the car routes the search found (`by_trip`, per trip) to
-/// `max_car_routes` per origin-destination pair (`Context::car_pair`). A pair holds the distinct car routes in its
-/// travellers' `sets`. A route new to its traveller's set and to the pair is kept only while the
-/// pair holds fewer than the limit, the trips taken in trip order; otherwise it is dropped here,
-/// so it is neither offered nor counted as found. It never replaces a route. A traveller's first
-/// car route is never dropped: the limit holds back further routes, never a car driver's only
-/// one, so a pair whose travellers' first routes differ (routes of equal time, the tie broken
-/// one way for some departures and the other way for others) can hold more than the limit. A
-/// pair is looked into only when its sets' car routes, repeats counted, and the routes found
-/// exceed the limit: within the limit, every route found fits, so nothing of the pair can be
-/// dropped.
+/// `max_car_routes` per origin-destination pair (`Context::car_pair`). A pair holds the distinct
+/// car routes in its travellers' `sets`. A route new to its traveller's set and to the pair is
+/// kept only while the pair holds fewer than the limit, the trips taken in trip order; otherwise
+/// it is dropped here, so it is neither offered nor counted as found. It never replaces a route.
+/// A traveller's first car route is never dropped: the limit holds back further routes, never a
+/// car driver's only one, so a pair whose travellers' first routes differ (routes of equal time,
+/// the tie broken one way for some departures and the other way for others) can hold more than
+/// the limit. A pair is looked into only when its sets' car routes, repeats counted, and the
+/// routes found exceed the limit: within the limit, every route found fits, so nothing of the
+/// pair can be dropped.
 fn limit_car_routes(ctx: &Context<'_>, sets: &[Vec<Alternative>], by_trip: &mut [Option<Route>]) {
     let limit = ctx.parameters.max_car_routes as usize;
     let mut bound = vec![0_usize; ctx.car_pair_trips.len()];
@@ -278,41 +278,63 @@ fn candidates(
     out
 }
 
+/// Where a new alternative goes in a set.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Place {
+    /// At the end.
+    End,
+    /// In place of the alternative at this index.
+    Instead(usize),
+}
+
 /// Where a new alternative of `mode` goes in `set`, of which its traveller holds the one at
-/// `held`: at the end, or, for a car route under the limit per traveller in a set holding
-/// `max_car_routes` car routes, in place of the set's costliest car route by `cost` (ties to the
-/// first in the set) other than the one held; `None` when there is none such (a limit of 1 and
-/// the traveller holding its car route): the route is not offered.
+/// `held`: at the end, or, for a car route when the set holds `limit` car routes (the limit per
+/// traveller; `None` under the limit per pair), instead of the set's costliest car route by
+/// `cost` (ties to the first in the set) other than the one held; `None` when there is none such
+/// (a limit of 1 and the traveller holding its car route): the route is not offered.
 fn place(
-    ctx: &Context<'_>,
     set: &[Alternative],
     held: Option<u32>,
     mode: Mode,
+    limit: Option<usize>,
     cost: impl Fn(&Alternative) -> f64,
-) -> Option<usize> {
+) -> Option<Place> {
     let cars = || (0..set.len()).filter(|&j| set[j].mode == Mode::Car);
-    let per_traveller = ctx.parameters.max_car_routes_per == CarRoutesPer::Traveller;
-    if mode != Mode::Car
-        || !per_traveller
-        || cars().count() < ctx.parameters.max_car_routes as usize
-    {
-        return Some(set.len());
+    match limit {
+        Some(limit) if mode == Mode::Car && cars().count() >= limit => cars()
+            .filter(|&j| held != u32::try_from(j).ok())
+            .max_by(|&a, &b| cost(&set[a]).total_cmp(&cost(&set[b])).then(b.cmp(&a)))
+            .map(Place::Instead),
+        _ => Some(Place::End),
     }
-    cars()
-        .filter(|&j| held != u32::try_from(j).ok())
-        .max_by(|&a, &b| cost(&set[a]).total_cmp(&cost(&set[b])).then(b.cmp(&a)))
+}
+
+/// The draw address of an alternative entering `set` with `legs`: the one it had if the set gave
+/// it up before (it is then taken out of `given_up`), else one more than the largest of the set
+/// and of `given_up`. So no two alternatives a traveller ever held share an address, and a route
+/// that returns to the set returns with its taste.
+fn draw_of(set: &[Alternative], given_up: &mut Vec<Alternative>, legs: &[Leg]) -> u32 {
+    if let Some(k) = given_up.iter().position(|a| a.legs == legs) {
+        return given_up.swap_remove(k).draw;
+    }
+    set.iter().chain(given_up.iter()).map(|a| a.draw + 1).max().unwrap_or(0)
 }
 
 /// Add the candidates to trip `i`'s `set`, of which it holds the one at `held`, each where
-/// [`place`] puts it, with the next draw address; count 1 when one of those offered is cheaper,
-/// without the path-size term, than every alternative of its mode the set held before (the
-/// first of a mode counts). A replaced route is never the one held, so `held` stays its index.
+/// [`place`] puts it under the limit per traveller `limit`, with its draw address
+/// ([`draw_of`]); a car route replaced goes to `given_up`. Count 1 when one of those offered is
+/// cheaper, without the path-size term, than every alternative of its mode the set held before
+/// (the first of a mode counts). A replaced route is never the one held, so `held` stays its
+/// index.
+#[allow(clippy::too_many_arguments, reason = "the trip's set and what the search found for it")]
 fn offer(
     ctx: &Context<'_>,
     times: &LinkTimes,
     i: usize,
     set: &mut Vec<Alternative>,
+    given_up: &mut Vec<Alternative>,
     held: Option<u32>,
+    limit: Option<usize>,
     candidates: Vec<(Mode, Vec<Leg>)>,
 ) -> u64 {
     let class = ctx.class[i];
@@ -324,54 +346,141 @@ fn offer(
     }
     let mut found = false;
     for (mode, legs) in candidates {
-        let Some(at) = place(ctx, set, held, mode, cost) else { continue };
+        let Some(at) = place(set, held, mode, limit, cost) else { continue };
         let time = price(times, ctx.start(), ctx.departure[i], &legs, ctx.trip(i));
-        let draw = set.iter().map(|a| a.draw + 1).max().unwrap_or(0);
+        let draw = draw_of(set, given_up, &legs);
         let alternative = Alternative { mode, legs, time, ln_path_size: 0.0, draw };
         if cost(&alternative) < cheapest[usize::from(mode.as_u8())] {
             found = true;
         }
-        if at == set.len() {
-            set.push(alternative);
-        } else {
-            set[at] = alternative;
+        match at {
+            Place::End => set.push(alternative),
+            Place::Instead(j) => given_up.push(std::mem::replace(&mut set[j], alternative)),
         }
     }
     u64::from(found)
 }
 
 /// The search stage: every trip's set, of which it holds the alternative at `chosen`, given
-/// what the search found at `times`, the path sizes of a set that changed rewritten over its
-/// new members (the logit's choice that follows reads them; a path size depends on who is in
-/// the set, not on the reading); the count of trips for which it found an alternative cheaper,
-/// without the path-size term, than every alternative of its mode in their set (the first
-/// alternative of a mode counts): a route that beats the routes of its mode changes what the
-/// traveller can do, whatever the other modes cost.
+/// what the search found at `times` (the car routes it gave up under the limit per traveller in
+/// `given_up`), the path sizes of a set that changed rewritten over its new members (the logit's
+/// choice that follows reads them; a path size depends on who is in the set, not on the
+/// reading); the count of trips for which it found an alternative cheaper, without the
+/// path-size term, than every alternative of its mode in their set (the first alternative of a
+/// mode counts): a route that beats the routes of its mode changes what the traveller can do,
+/// whatever the other modes cost.
 pub(crate) fn search(
     ctx: &Context<'_>,
     times: &LinkTimes,
     sets: &mut [Vec<Alternative>],
+    given_up: &mut [Vec<Alternative>],
     chosen: &[Option<u32>],
     iteration: u32,
 ) -> u64 {
     let mut routes: Vec<(Mode, Vec<Option<Route>>)> =
         modes_at(iteration).iter().map(|&m| (m, routes_by(ctx, times, m))).collect();
-    if ctx.parameters.max_car_routes_per == CarRoutesPer::Pair
-        && let Some((_, by_trip)) = routes.iter_mut().find(|(m, _)| *m == Mode::Car)
-    {
-        limit_car_routes(ctx, sets, by_trip);
-    }
+    let limit = ctx.parameters.max_car_routes as usize;
+    let per_traveller = match ctx.parameters.max_car_routes_per {
+        CarRoutesPer::Traveller => Some(limit),
+        CarRoutesPer::Pair => {
+            if let Some((_, by_trip)) = routes.iter_mut().find(|(m, _)| *m == Mode::Car) {
+                limit_car_routes(ctx, sets, by_trip);
+            }
+            None
+        }
+    };
     let journeys = if iteration == 0 { journeys(ctx) } else { vec![Vec::new(); ctx.trip_count()] };
     sets.par_iter_mut()
+        .zip(given_up.par_iter_mut())
         .enumerate()
-        .map(|(i, set)| {
+        .map(|(i, (set, given_up))| {
             let found = candidates(ctx, times, i, set, &routes, &journeys);
-            let grew = !found.is_empty();
-            let cheaper = offer(ctx, times, i, set, chosen[i], found);
-            if grew {
+            let changed = !found.is_empty();
+            let cheaper = offer(ctx, times, i, set, given_up, chosen[i], per_traveller, found);
+            if changed {
                 path_sizes(ctx.network, set);
             }
             cheaper
         })
         .sum()
+}
+
+#[cfg(test)]
+mod tests {
+    //! [`place`] and [`draw_of`] on sets made by hand: which car route a new one replaces, and
+    //! which draw address an alternative gets.
+
+    use openmobisim_types::ids::{EntityId, LinkId};
+    use openmobisim_types::mode::Mode;
+    use openmobisim_types::units::Duration;
+
+    use super::{Place, draw_of, place};
+    use crate::alternative::{Alternative, Leg};
+
+    /// An alternative of `mode` over the link numbered `link`, its time `time` s (its cost here),
+    /// with draw address `draw`.
+    fn alt(mode: Mode, link: usize, time: f64, draw: u32) -> Alternative {
+        let links = vec![LinkId::from_index(link)];
+        let legs =
+            vec![Leg::Walk(Duration(0.0)), Leg::Route { mode, links }, Leg::Walk(Duration(0.0))];
+        Alternative { mode, legs, time, ln_path_size: 0.0, draw }
+    }
+
+    fn time(a: &Alternative) -> f64 {
+        a.time
+    }
+
+    #[test]
+    fn a_new_car_route_replaces_the_costliest_car_route_not_held_ties_to_the_first() {
+        // Car routes of 100 s, 300 s and 200 s, a bike between them; a limit of 3.
+        let set = [
+            alt(Mode::Car, 0, 100.0, 0),
+            alt(Mode::Bike, 1, 50.0, 1),
+            alt(Mode::Car, 2, 300.0, 2),
+            alt(Mode::Car, 3, 200.0, 3),
+        ];
+        let at = |held, limit| place(&set, held, Mode::Car, limit, time);
+        assert_eq!(at(Some(0), Some(3)), Some(Place::Instead(2)), "the 300 s route");
+        assert_eq!(at(Some(2), Some(3)), Some(Place::Instead(3)), "held: the 200 s route");
+        assert_eq!(at(Some(1), Some(3)), Some(Place::Instead(2)), "the bike held");
+        assert_eq!(at(None, Some(3)), Some(Place::Instead(2)), "nothing held");
+        assert_eq!(at(Some(0), Some(4)), Some(Place::End), "below the limit");
+        assert_eq!(at(Some(0), None), Some(Place::End), "the limit per pair");
+        assert_eq!(place(&set, Some(0), Mode::Bike, Some(1), time), Some(Place::End), "a bike");
+        let tie =
+            [alt(Mode::Car, 0, 100.0, 0), alt(Mode::Car, 2, 300.0, 1), alt(Mode::Car, 3, 300.0, 2)];
+        assert_eq!(
+            place(&tie, Some(0), Mode::Car, Some(3), time),
+            Some(Place::Instead(1)),
+            "a tie"
+        );
+        let one = [alt(Mode::Car, 0, 100.0, 0)];
+        assert_eq!(place(&one, Some(0), Mode::Car, Some(1), time), None, "1, the route held");
+        assert_eq!(
+            place(&one, None, Mode::Car, Some(1), time),
+            Some(Place::Instead(0)),
+            "1, none held"
+        );
+    }
+
+    #[test]
+    fn a_new_alternative_takes_an_address_never_held_and_a_returning_route_its_own() {
+        // Addresses 0, 1 and 2 held; the route at 2 given up for a fourth, then a fifth arrives,
+        // then the route given up returns.
+        let mut set = vec![
+            alt(Mode::Car, 0, 100.0, 0),
+            alt(Mode::Bike, 1, 50.0, 1),
+            alt(Mode::Car, 2, 300.0, 2),
+        ];
+        let mut given_up = Vec::new();
+        let fourth = alt(Mode::Car, 4, 90.0, 0);
+        let draw = draw_of(&set, &mut given_up, &fourth.legs);
+        assert_eq!(draw, 3, "one more than the largest held");
+        given_up.push(std::mem::replace(&mut set[2], Alternative { draw, ..fourth }));
+        let fifth = alt(Mode::Car, 5, 80.0, 0);
+        assert_eq!(draw_of(&set, &mut given_up, &fifth.legs), 4, "not 3, the fourth's");
+        let returning = alt(Mode::Car, 2, 70.0, 0);
+        assert_eq!(draw_of(&set, &mut given_up, &returning.legs), 2, "its own");
+        assert!(given_up.is_empty(), "taken out of the routes given up");
+    }
 }

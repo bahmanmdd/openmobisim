@@ -124,11 +124,16 @@ pub enum ChoiceModel {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CarRoutesPer {
     /// A traveller's set holds at most the limit: a car route found for a set at the limit takes
-    /// the place of the set's costliest car route other than the one the traveller holds.
+    /// the place of the set's costliest car route (without the path-size term, at the times the
+    /// search reads, ties to the first in the set) other than the one the traveller holds; with
+    /// none such (a limit of 1 and a traveller holding its car route) it is not offered. A route
+    /// given up that is found again returns with its taste draw.
     Traveller,
     /// An origin-destination pair (the trips with the same car origin node and destination
-    /// node) holds at most the limit of distinct car routes: a route new to a pair at the limit
-    /// is not offered, and none is replaced.
+    /// node) holds at most the limit of distinct car routes: a route new to its traveller's set
+    /// and to the pair is added only while the pair holds fewer, the trips taken in trip order,
+    /// and otherwise is not offered; none is replaced. A pair whose travellers' first routes
+    /// differ can hold more than the limit.
     Pair,
 }
 
@@ -152,17 +157,9 @@ pub struct Parameters {
     /// How many transit searches a trip end gets, at least 1: the first is between any stops
     /// in reach of both ends; each further one tries the next nearest stop of the end alone.
     pub nearby_stops: u8,
-    /// The limit on the car routes, at least 1, counted over whom `max_car_routes_per` says.
-    /// Per traveller: a car route the search finds for a set that holds the limit takes the place
-    /// of the set's costliest car route (without the path-size term, at the times the search
-    /// reads, ties to the first in the set) other than the one the traveller holds; with none
-    /// such (a limit of 1 and a traveller holding its car route) it is not offered. Per pair (the
-    /// trips with the same car origin node and destination node, holding the distinct car routes
-    /// in their sets): a route new to its traveller's set and to the pair is added only while the
-    /// pair holds fewer, the trips taken in trip order, and otherwise is not offered; it never
-    /// replaces a route. Either way a route not offered is not counted as found, and a
-    /// traveller's first car route is always added (per pair, a pair whose travellers' first
-    /// routes differ can so hold more than the limit).
+    /// The limit on the car routes, at least 1, counted over whom `max_car_routes_per` says
+    /// ([`CarRoutesPer`]). A route not offered is not counted as found; a traveller's first car
+    /// route is always added.
     pub max_car_routes: u32,
     /// Over whom `max_car_routes` counts: each traveller's set, or each origin-destination pair.
     pub max_car_routes_per: CarRoutesPer,

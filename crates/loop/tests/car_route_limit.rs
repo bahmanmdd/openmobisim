@@ -183,9 +183,12 @@ fn a_travellers_first_car_route_is_never_refused_so_no_car_driver_is_left_withou
 /// waits about 0.5 t at `o1` and 2 t at `o2`, at T's 1 800 s A about 1 044 s and B 3 758 s, and
 /// at iteration 2 T's search finds C. T holds the bike throughout, so both its car routes may go:
 /// counted per traveller at 2, C takes the place of B, the costlier, not of A, the first found;
-/// per pair at 2 (T alone in its pair), C is not offered; at 3, T holds all three. A new route
-/// takes the next draw address: A 0, the bike 1, B 2, C 3.
-fn three_routes_and_a_path() -> Network {
+/// per pair at 2 (T alone in its pair), C is not offered; at 3, T holds all three. With the two
+/// capacities swapped (`o1` 600 veh/h, `o2` 1 200), every car first waits 5 t at `o1`, then
+/// about 2 t there and 0.5 t at `o2`: A about 3 744 s and B 1 058 s at T's 1 800 s, so C takes
+/// the place of A, the costlier and the first found, not of B, the newest. A new route takes the
+/// next draw address: A 0, the bike 1, B 2, C 3.
+fn three_routes_and_a_path(first_veh_h: f64, second_veh_h: f64) -> Network {
     let path = LinkRow {
         modes: ModeSet::of(&[Mode::Bike]),
         lanes: None,
@@ -204,8 +207,8 @@ fn three_routes_and_a_path() -> Network {
             ("E", 2_000.0, 1_000.0),
         ],
         &[
-            ("o1", "O", "N1", car_link(1_000.0, 50.0, 1_200.0)),
-            ("o2", "O", "N2", car_link(1_100.0, 50.0, 600.0)),
+            ("o1", "O", "N1", car_link(1_000.0, 50.0, first_veh_h)),
+            ("o2", "O", "N2", car_link(1_100.0, 50.0, second_veh_h)),
             ("o3", "O", "N3", car_link(1_200.0, 50.0, 36_000.0)),
             ("ad", "N1", "D", car_link(1_000.0, 50.0, 36_000.0)),
             ("bd", "N2", "D", car_link(1_100.0, 50.0, 36_000.0)),
@@ -253,9 +256,12 @@ fn cyclists_set(net: &Network, limit: u32, per: CarRoutesPer) -> Vec<(&'static s
 
 #[test]
 fn per_traveller_a_new_route_takes_the_place_of_the_costliest_with_the_next_draw() {
-    let net = three_routes_and_a_path();
+    let net = three_routes_and_a_path(1_200.0, 600.0);
     let (traveller, pair) = (CarRoutesPer::Traveller, CarRoutesPer::Pair);
     assert_eq!(cyclists_set(&net, 3, traveller), [("ad", 0), ("path", 1), ("bd", 2), ("cd", 3)]);
-    assert_eq!(cyclists_set(&net, 2, traveller), [("ad", 0), ("path", 1), ("cd", 3)]);
+    assert_eq!(cyclists_set(&net, 2, traveller), [("ad", 0), ("path", 1), ("cd", 3)], "B goes");
     assert_eq!(cyclists_set(&net, 2, pair), [("ad", 0), ("path", 1), ("bd", 2)]);
+    let swapped = three_routes_and_a_path(600.0, 1_200.0);
+    let set = cyclists_set(&swapped, 2, traveller);
+    assert_eq!(set, [("cd", 3), ("path", 1), ("bd", 2)], "A goes");
 }
