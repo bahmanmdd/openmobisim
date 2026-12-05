@@ -320,6 +320,19 @@ fn draw_of(set: &[Alternative], given_up: &mut Vec<Alternative>, legs: &[Leg]) -
     set.iter().chain(given_up.iter()).map(|a| a.draw + 1).max().unwrap_or(0)
 }
 
+/// Put `alternative` in `set` where `at` says; a car route it replaces goes to `given_up`.
+fn put(
+    set: &mut Vec<Alternative>,
+    given_up: &mut Vec<Alternative>,
+    at: Place,
+    alternative: Alternative,
+) {
+    match at {
+        Place::End => set.push(alternative),
+        Place::Instead(j) => given_up.push(std::mem::replace(&mut set[j], alternative)),
+    }
+}
+
 /// Add the candidates to trip `i`'s `set`, of which it holds the one at `held`, each where
 /// [`place`] puts it under the limit per traveller `limit`, with its draw address
 /// ([`draw_of`]); a car route replaced goes to `given_up`. Count 1 when one of those offered is
@@ -353,10 +366,7 @@ fn offer(
         if cost(&alternative) < cheapest[usize::from(mode.as_u8())] {
             found = true;
         }
-        match at {
-            Place::End => set.push(alternative),
-            Place::Instead(j) => given_up.push(std::mem::replace(&mut set[j], alternative)),
-        }
+        put(set, given_up, at, alternative);
     }
     u64::from(found)
 }
@@ -414,7 +424,7 @@ mod tests {
     use openmobisim_types::mode::Mode;
     use openmobisim_types::units::Duration;
 
-    use super::{Place, draw_of, place};
+    use super::{Place, draw_of, place, put};
     use crate::alternative::{Alternative, Leg};
 
     /// An alternative of `mode` over the link numbered `link`, its time `time` s (its cost here),
@@ -476,7 +486,8 @@ mod tests {
         let fourth = alt(Mode::Car, 4, 90.0, 0);
         let draw = draw_of(&set, &mut given_up, &fourth.legs);
         assert_eq!(draw, 3, "one more than the largest held");
-        given_up.push(std::mem::replace(&mut set[2], Alternative { draw, ..fourth }));
+        put(&mut set, &mut given_up, Place::Instead(2), Alternative { draw, ..fourth });
+        assert_eq!(given_up.len(), 1, "the route replaced given up");
         let fifth = alt(Mode::Car, 5, 80.0, 0);
         assert_eq!(draw_of(&set, &mut given_up, &fifth.legs), 4, "not 3, the fourth's");
         let returning = alt(Mode::Car, 2, 70.0, 0);
