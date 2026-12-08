@@ -62,9 +62,9 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   iteration 0); bikes, walkers and transit at iteration 0 only, since their costs never change
   in release 0.2, a property, not an option. A route not yet in the set is added (a car route
   under `max_car_routes`, below); it is *found* when
-  its cost without the path-size term (the sum with that column left out) is strictly below
+  its cost without the path-size term (the sum with that column left out) is more than 3 % below
   that of every alternative of its mode in the set (the first alternative of a mode counts as found): a faster car route counts
-  for a traveller whose bike is cheaper still. A set that changed has its path sizes rewritten at once, so
+  for a traveller whose bike is cheaper still. A smaller saving still enters the set; it only does not count as found. A set that changed has its path sizes rewritten at once, so
   the logit's choice of the same iteration reads the path sizes of the set it chooses from. Transit offers, to a set without transit, every journey of
   `Raptor::by_rides`: for each number of rides that reaches the door earlier than every smaller
   number, the earliest journey with that many rides, fewest rides first (the last is the
@@ -182,7 +182,7 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   each traveller by what it would save, is the measure; under the logit the model puts a share
   of travellers on an alternative that is not their lowest-cost one, so the gap does not reach
   zero, and the share who would change is the measure.
-- **Stop** after an iteration when its found share is at most 0.5 % and the range of the last
+- **Stop** after an iteration when its found share is at most 1 % and the range of the last
   five mean trip times, greatest less least, is at most 0.3 % of the latest (never while one of
   the five has no finished trip); not before `iteration_floor` iterations have run; always at
   the cap. The rule reads the slope of the mean, which the averaging makes about the residual

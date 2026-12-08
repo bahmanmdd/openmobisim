@@ -33,8 +33,9 @@ pub struct Iteration {
     pub offered_share: f64,
     /// The share of trips with an alternative that changed alternative in this iteration's choice.
     pub switch_share: f64,
-    /// The share of trips with an alternative for which this iteration's search found one
-    /// cheaper, without the path-size term, than every alternative of its mode in their set.
+    /// The share of trips with an alternative for which this iteration's search found one more
+    /// than 3 % cheaper, without the path-size term, than every alternative of its mode in their
+    /// set (the first alternative of a mode counts).
     pub found_share: f64,
     /// Under the logit, the share of trips with an alternative that would have changed
     /// alternative had they been offered a new choice in this iteration: of those not offered,
@@ -166,20 +167,20 @@ fn duality_gap(
 /// reads the range of the mean trip time. A fixed constant of the rule, not a parameter of a run.
 const STOP_WINDOW: usize = 5;
 
-/// The stopping rule's largest share of trips with an alternative for which the search found a
-/// cheaper one (`found_share`), a fraction: 0.005 is 0.5 % of those trips. A fixed constant of
-/// the rule, not a parameter of a run.
-const STOP_FOUND_SHARE: f64 = 0.005;
+/// The stopping rule's largest share of trips with an alternative for which the search found
+/// one more than 3 % cheaper (`found_share`), a fraction: 0.01 is 1 % of those trips. A fixed
+/// constant of the rule, not a parameter of a run.
+const STOP_FOUND_SHARE: f64 = 0.01;
 
 /// The stopping rule's largest range of the mean trip time over its window, greatest less least,
 /// as a fraction of this iteration's mean trip time: 0.003 is 0.3 % of it. A fixed constant of the
 /// rule, not a parameter of a run.
 const STOP_MEAN_RANGE: f64 = 0.003;
 
-/// The stopping rule, read after an iteration: stop when at most 0.5 % of trips found a cheaper
-/// alternative in its search and the range of the mean trip time over the last five iterations
-/// (this one included), greatest less least, is at most 0.3 % of this one's; never while one of
-/// the five has no finished trip.
+/// The stopping rule, read after an iteration: stop when at most 1 % of trips found an
+/// alternative more than 3 % cheaper in its search and the range of the mean trip time over the
+/// last five iterations (this one included), greatest less least, is at most 0.3 % of this one's;
+/// never while one of the five has no finished trip.
 #[must_use]
 pub fn stops(iterations: &[Iteration]) -> bool {
     let Some(last) = iterations.last() else { return false };

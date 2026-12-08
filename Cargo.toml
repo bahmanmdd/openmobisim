@@ -9,7 +9,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.2.2-dev"
 edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0"
@@ -18,19 +18,19 @@ authors = ["The openmobisim authors"]
 
 [workspace.dependencies]
 # Internal
-openmobisim-types = { path = "crates/types", version = "0.2.1" }
-openmobisim-graph = { path = "crates/graph", version = "0.2.1" }
-openmobisim-loading = { path = "crates/loading", version = "0.2.1" }
-openmobisim-search = { path = "crates/search", version = "0.2.1" }
-openmobisim-choice = { path = "crates/choice", version = "0.2.1" }
-openmobisim-transit = { path = "crates/transit", version = "0.2.1" }
-openmobisim-demand = { path = "crates/demand", version = "0.2.1" }
-openmobisim-loop = { path = "crates/loop", version = "0.2.1" }
-openmobisim-io-osm = { path = "crates/io-osm", version = "0.2.1" }
-openmobisim-io-gtfs = { path = "crates/io-gtfs", version = "0.2.1" }
-openmobisim-io-parquet = { path = "crates/io-parquet", version = "0.2.1" }
-openmobisim-map = { path = "crates/map", version = "0.2.1" }
-openmobisim-summary = { path = "crates/summary", version = "0.2.1" }
+openmobisim-types = { path = "crates/types", version = "0.2.2-dev" }
+openmobisim-graph = { path = "crates/graph", version = "0.2.2-dev" }
+openmobisim-loading = { path = "crates/loading", version = "0.2.2-dev" }
+openmobisim-search = { path = "crates/search", version = "0.2.2-dev" }
+openmobisim-choice = { path = "crates/choice", version = "0.2.2-dev" }
+openmobisim-transit = { path = "crates/transit", version = "0.2.2-dev" }
+openmobisim-demand = { path = "crates/demand", version = "0.2.2-dev" }
+openmobisim-loop = { path = "crates/loop", version = "0.2.2-dev" }
+openmobisim-io-osm = { path = "crates/io-osm", version = "0.2.2-dev" }
+openmobisim-io-gtfs = { path = "crates/io-gtfs", version = "0.2.2-dev" }
+openmobisim-io-parquet = { path = "crates/io-parquet", version = "0.2.2-dev" }
+openmobisim-map = { path = "crates/map", version = "0.2.2-dev" }
+openmobisim-summary = { path = "crates/summary", version = "0.2.2-dev" }
 
 # External: kept short. Every addition is a decision, made when a module needs it.
 rand_chacha = { version = "0.10", default-features = false }

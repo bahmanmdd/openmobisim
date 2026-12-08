@@ -335,10 +335,18 @@ fn put(
 
 /// Add the candidates to trip `i`'s `set`, of which it holds the one at `held`, each where
 /// [`place`] puts it under the limit per traveller `limit`, with its draw address
-/// ([`draw_of`]); a car route replaced goes to `given_up`. Count 1 when one of those offered is
-/// cheaper, without the path-size term, than every alternative of its mode the set held before
-/// (the first of a mode counts). A replaced route is never the one held, so `held` stays its
-/// index.
+/// ([`draw_of`]); a car route replaced goes to `given_up`. Count 1 when one of those offered
+/// costs, without the path-size term, more than [`FIND_SAVING`] less than every alternative of
+/// its mode the set held before (the first of a mode counts). Every candidate enters the set
+/// all the same: the saving decides only the count. A replaced route is never the one held, so
+/// `held` stays its index.
+/// The saving a new alternative must bring to count as found, as a fraction of the cost of the
+/// cheapest alternative of its mode in the set: 0.03 is 3 %. Smaller finds still enter the set;
+/// they only do not count toward the found share, which the stopping rule reads. Costs are
+/// positive, so the first alternative of a mode (against no alternative, an infinite cost)
+/// always counts. A fixed constant of the rule, not a parameter of a run.
+const FIND_SAVING: f64 = 0.03;
+
 #[allow(clippy::too_many_arguments, reason = "the trip's set and what the search found for it")]
 fn offer(
     ctx: &Context<'_>,
@@ -363,7 +371,7 @@ fn offer(
         let time = price(times, ctx.start(), ctx.departure[i], &legs, ctx.trip(i));
         let draw = draw_of(set, given_up, &legs);
         let alternative = Alternative { mode, legs, time, ln_path_size: 0.0, draw };
-        if cost(&alternative) < cheapest[usize::from(mode.as_u8())] {
+        if cost(&alternative) < (1.0 - FIND_SAVING) * cheapest[usize::from(mode.as_u8())] {
             found = true;
         }
         put(set, given_up, at, alternative);
@@ -375,10 +383,10 @@ fn offer(
 /// what the search found at `times` (the car routes it gave up under the limit per traveller in
 /// `given_up`), the path sizes of a set that changed rewritten over its new members (the logit's
 /// choice that follows reads them; a path size depends on who is in the set, not on the
-/// reading); the count of trips for which it found an alternative cheaper, without the
-/// path-size term, than every alternative of its mode in their set (the first alternative of a
-/// mode counts): a route that beats the routes of its mode changes what the traveller can do,
-/// whatever the other modes cost.
+/// reading); the count of trips for which it found an alternative more than [`FIND_SAVING`]
+/// cheaper, without the path-size term, than every alternative of its mode in their set (the
+/// first alternative of a mode counts): a route that beats the routes of its mode changes what
+/// the traveller can do, whatever the other modes cost.
 pub(crate) fn search(
     ctx: &Context<'_>,
     times: &LinkTimes,

@@ -127,9 +127,11 @@ fn equal_times_on_both_routes_and_the_split_by_capacity_at_1800_veh_h() {
 
 /// Iteration 0 puts everyone on the short route, whose queue then delays a departure at `t` by
 /// `(q − c1) t / c1 = t / 2`; at iteration 1 the search finds the long route cheaper for the
-/// trips departing after `t1 + t / 2 > t2`, that is `t > 345.6 s`: the departures at even
-/// seconds from 346 s, `1 627 / 1 800 = 0.9039`, exactly: each traveller reads its own time on
-/// the short route (the derivation is in `found_by_mode.rs`).
+/// trips departing after `t1 + t / 2 > t2`, that is `t > 345.6 s`, and the long route enters
+/// their sets. It counts as found (more than 3 % cheaper) when `t2 < 0.97 (t1 + t / 2)`, that
+/// is `t > 374.1 s`: the departures at even seconds from 376 s, `1 612 / 1 800 = 0.8956`,
+/// exactly: each traveller reads its own time on the short route (the derivation is in
+/// `found_by_mode.rs`).
 /// At iteration 1's choice the trip departing at `t = 2 n` holds the short route, which it
 /// reads at `c = 288 + n` s, and its best route (both are car routes) is the long one at
 /// `b = 460.8` s for `n` from 173 to 1 799. It is offered a new choice with probability
@@ -164,7 +166,7 @@ fn at_iteration_1_the_found_and_switch_shares_are_the_hand_values() {
     print_iterations(&result);
     let one = &result.iterations[1];
     assert!((result.iterations[0].found_share - 1.0).abs() < 1e-12, "everyone found at 0");
-    assert!((one.found_share - 1_627.0 / 1_800.0).abs() < 1e-12, "found {}", one.found_share);
+    assert!((one.found_share - 1_612.0 / 1_800.0).abs() < 1e-12, "found {}", one.found_share);
     // The hand probabilities of the text above, summed over the trips `from..to`: the mean
     // and the standard deviation of the share that switches.
     let by_hand = |from: usize, to: usize| {
@@ -230,8 +232,9 @@ fn at_iteration_1_the_found_and_switch_shares_are_the_hand_values() {
 /// Iteration 0: every set holds the short route alone (288 s against 460.8 s at free flow), so
 /// everyone takes it, and, as above, the trip departing at `t = 2 n` reads it at `288 + n` s
 /// (car `n` leaves the bottleneck at `144 + 3 n`). Iteration 1: the search finds the long route
-/// for `n` from 173 to 1 799, the 1 627 trips whose short route reads above 460.8 s (found share
-/// `1 627 / 1 800`, exactly, as above). Each of the 1 800 travellers is offered a new choice
+/// for `n` from 173 to 1 799, the 1 627 trips whose short route reads above 460.8 s; it counts
+/// as found for the 1 612 from `n = 188`, whose short route reads above `460.8 / 0.97 = 475.1` s
+/// (found share `1 612 / 1 800`, exactly, as above). Each of the 1 800 travellers is offered a new choice
 /// with probability `σ`, by its own draw: the offered share is a binomial share of mean `σ` and
 /// standard deviation `√(σ (1 − σ) / 1 800)`, judged within 4 of them, as `no_congestion.rs`
 /// judges its offered share. An offered traveller with `n` below 173 has one route and keeps
@@ -276,7 +279,7 @@ fn under_the_logit_at_iteration_1(a: f64, want_offered: f64, want_switched: f64)
     print_iterations(&result);
     let one = &result.iterations[1];
     assert!((result.iterations[0].found_share - 1.0).abs() < 1e-12, "everyone found at 0");
-    assert!((one.found_share - 1_627.0 / 1_800.0).abs() < 1e-12, "found {}", one.found_share);
+    assert!((one.found_share - 1_612.0 / 1_800.0).abs() < 1e-12, "found {}", one.found_share);
     for i in 0..rows.len() {
         let set = result.set(TripId::from_index(i));
         let ln_ps: Vec<f64> = set.iter().map(|a| a.ln_path_size).collect();
