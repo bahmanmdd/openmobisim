@@ -116,18 +116,18 @@ for class_id in ("car_and_bike", "car_only"):
 ```
 
 ```text
-car_and_bike {'bike': 27.3, 'car': 62.8, 'transit': 9.8, 'walk': 0.1} {'bike': 33.6, 'car': 58.1, 'transit': 8.2, 'walk': 0.1}
-car_only {'car': 84.6, 'transit': 15.1, 'walk': 0.3} {'car': 85.8, 'transit': 13.9, 'walk': 0.3}
+car_and_bike {'bike': 27.0, 'car': 63.1, 'transit': 9.8, 'walk': 0.1} {'bike': 33.4, 'car': 58.3, 'transit': 8.2, 'walk': 0.1}
+car_only {'car': 84.8, 'transit': 15.0, 'walk': 0.3} {'car': 85.8, 'transit': 14.0, 'walk': 0.3}
 ```
 
 | Class | Mode | Share with the defaults (% of the class's travellers) | Share with `bike_ride_min` 0.08 for `car_and_bike` (% of the class's travellers) |
 |---|---|---|---|
-| `car_and_bike` | bike | 27.3 | 33.6 |
-| `car_and_bike` | car | 62.8 | 58.1 |
+| `car_and_bike` | bike | 27.0 | 33.4 |
+| `car_and_bike` | car | 63.1 | 58.3 |
 | `car_and_bike` | transit | 9.8 | 8.2 |
 | `car_and_bike` | walk | 0.1 | 0.1 |
-| `car_only` | car | 84.6 | 85.8 |
-| `car_only` | transit | 15.1 | 13.9 |
+| `car_only` | car | 84.8 | 85.8 |
+| `car_only` | transit | 15.0 | 14.0 |
 | `car_only` | walk | 0.3 | 0.3 |
 
 The second column of shares is a changed run, made here to show the effect of one coefficient; it is not the published
@@ -135,8 +135,8 @@ case. Each share is rounded to 0.1 %, so a class's shares may add to 100.1 %.
 
 The class whose coefficient changed cycles more. The class `car_only`, whose coefficients did not change, drives a
 little more: the classes share the roads, and the travel time of a car on a link is the one thing a traveller's choice
-changes for the others ([The loading](../concepts/loading.md)). In the two runs' trips tables, the 6 759
-travellers of `car_only` who drive in both runs take 15.6 min on average with the defaults and 14.7 min in the changed
+changes for the others ([The loading](../concepts/loading.md)). In the two runs' trips tables, the 6 769
+travellers of `car_only` who drive in both runs take 15.8 min on average with the defaults and 14.8 min in the changed
 run.
 
 In a settings file the same change is one table per class, each coefficient by its name, all sixteen written:

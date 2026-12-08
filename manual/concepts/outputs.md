@@ -26,8 +26,8 @@ run.summary("delft-run/summary.html")
 
 ```text
 trips 37649 rows, 9 columns
-links 172124 rows, 8 columns
-iterations 12 rows, 17 columns
+links 172015 rows, 8 columns
+iterations 9 rows, 17 columns
 routes 118302 rows, 12 columns
 ended by the stopping rule: True
 ```
@@ -160,7 +160,7 @@ print(result["network"]["links"], result["demand"]["trips"], result["transit"]["
 
 ```text
 27000 34200 300
-12 True 34200
+9 True 34200
 88512 37649 1707
 ```
 

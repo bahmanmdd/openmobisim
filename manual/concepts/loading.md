@@ -170,25 +170,25 @@ for b in bins[:6]:
 free-flow time 27.94 s, headway 4.44 s
 27000 10 28.6 18.63
 27300 82 67.9 4.55
-27600 89 155.5 4.44
-27900 88 255.1 4.44
-28200 64 297.5 4.44
-28500 61 267.1 4.44
+27600 89 156.3 4.44
+27900 88 254.9 4.44
+28200 64 298.5 4.44
+28500 59 261.7 4.44
 ```
 
 | Bin starts (s of the clock) | Cars that entered | Mean crossing time (s) | Mean spacing of their exits (s) |
 |---|---|---|---|
 | 27 000 | 10 | 28.6 | 18.63 |
 | 27 300 | 82 | 67.9 | 4.55 |
-| 27 600 | 89 | 155.5 | 4.44 |
-| 27 900 | 88 | 255.1 | 4.44 |
-| 28 200 | 64 | 297.5 | 4.44 |
-| 28 500 | 61 | 267.1 | 4.44 |
+| 27 600 | 89 | 156.3 | 4.44 |
+| 27 900 | 88 | 254.9 | 4.44 |
+| 28 200 | 64 | 298.5 | 4.44 |
+| 28 500 | 59 | 261.7 | 4.44 |
 
 At 4.44 s per car the link's end passes 67.5 cars in a bin of 300 s. In the first bin 10 cars enter and cross at nearly
 the free-flow time. From the second bin on more cars enter than can leave and the queue grows. In the second bin it is
 still building up, and that bin's cars leave 4.55 s apart on average, a little more than one headway; from the third
-bin on they leave exactly one headway apart: the crossing time rises to 297.5 s, of which 27.9 s is driving and the
+bin on they leave exactly one headway apart: the crossing time rises to 298.5 s, of which 27.9 s is driving and the
 rest is waiting. When fewer
 than 67.5 cars enter in a bin, the queue shrinks.
 

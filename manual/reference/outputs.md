@@ -48,8 +48,8 @@ print(pq.read_table(run.trips).schema)
 
 ```text
 trips.parquet 37649 rows, 9 columns
-links.parquet 172124 rows, 8 columns
-iterations.parquet 12 rows, 17 columns
+links.parquet 172015 rows, 8 columns
+iterations.parquet 9 rows, 17 columns
 routes.parquet 118302 rows, 12 columns
 trip_id: string not null
 class_id: string not null
@@ -226,7 +226,7 @@ print(rides.num_rows, "rides;", pc.sum(pc.less(rides["board_s"], end)).as_py(), 
 ```
 
 ```text
-18835 rides; 14818 boarded before the window's end
+18798 rides; 14789 boarded before the window's end
 ```
 
 **For bikes.** A bike trip is a `walk_gap` from the door to the bike network, a `bike` leg with its links, and a
