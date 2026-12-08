@@ -117,8 +117,9 @@ traveller has. So the taste does not change when the set changes: a route that t
 of its own, not the one of the route it replaces, and a route given up that returns has the taste it had (see
 [Choice](choice.md)).
 
-**Found.** A new alternative counts as *found* when its cost, without the path-size term, is strictly below that of
-every alternative of the same mode already in the set; the first alternative of a mode always counts. The **found
+**Found.** A new alternative counts as *found* when its cost, without the path-size term, is more than 3 % below that
+of every alternative of the same mode already in the set; the first alternative of a mode always counts. A new
+alternative that saves less still enters the set; it only does not count as found. The **found
 share** of an iteration is the share of trips, among those with an alternative, for which the search found such an
 alternative. It falls as the sets fill up, and the stopping rule reads it (see [The iteration](iteration.md)).
 

@@ -167,6 +167,11 @@ fn at_iteration_1_the_found_and_switch_shares_are_the_hand_values() {
     let one = &result.iterations[1];
     assert!((result.iterations[0].found_share - 1.0).abs() < 1e-12, "everyone found at 0");
     assert!((one.found_share - 1_612.0 / 1_800.0).abs() < 1e-12, "found {}", one.found_share);
+    // Every route found enters the set, counted as found or not: two car routes from n = 173.
+    for n in 0..1_800 {
+        let routes = result.set(TripId::from_index(n)).len();
+        assert_eq!(routes, if n < 173 { 1 } else { 2 }, "trip {n} holds {routes} routes");
+    }
     // The hand probabilities of the text above, summed over the trips `from..to`: the mean
     // and the standard deviation of the share that switches.
     let by_hand = |from: usize, to: usize| {
@@ -233,13 +238,14 @@ fn at_iteration_1_the_found_and_switch_shares_are_the_hand_values() {
 /// everyone takes it, and, as above, the trip departing at `t = 2 n` reads it at `288 + n` s
 /// (car `n` leaves the bottleneck at `144 + 3 n`). Iteration 1: the search finds the long route
 /// for `n` from 173 to 1 799, the 1 627 trips whose short route reads above 460.8 s; it counts
-/// as found for the 1 612 from `n = 188`, whose short route reads above `460.8 / 0.97 = 475.1` s
-/// (found share `1 612 / 1 800`, exactly, as above). Each of the 1 800 travellers is offered a new choice
-/// with probability `σ`, by its own draw: the offered share is a binomial share of mean `σ` and
-/// standard deviation `√(σ (1 − σ) / 1 800)`, judged within 4 of them, as `no_congestion.rs`
-/// judges its offered share. An offered traveller with `n` below 173 has one route and keeps
-/// it; one with `n` from 173 takes the long route with the logit probability at the times it
-/// reads, `P(n) = 1 / (1 + exp(−(288 + n − 460.8) / 300)) = 1 / (1 + exp(−(n − 172.8) / 300))`
+/// as found for the 1 612 from `n = 188`, whose short route reads above `460.8 / 0.97 = 475.1`
+/// s (found share `1 612 / 1 800`, exactly, as above). Each of the 1 800 travellers is offered a
+/// new choice with probability `σ`, by its own draw: the offered share is a binomial share of
+/// mean `σ` and standard deviation `√(σ (1 − σ) / 1 800)`, judged within 4 of them, as
+/// `no_congestion.rs` judges its offered share. An offered traveller with `n` below 173 has one
+/// route and keeps it; one with `n` from 173 takes the long route with the logit probability
+/// at the times it reads,
+/// `P(n) = 1 / (1 + exp(−(288 + n − 460.8) / 300)) = 1 / (1 + exp(−(n − 172.8) / 300))`
 /// (0.5002 at `n = 173`, 0.9956 at `n = 1 799`). So it switches with probability
 /// `p(n) = σ P(n)`, and the switch share is `Σ_{n = 173}^{1 799} p(n) / 1 800 ≈ 300 σ
 /// ln((1 + e^{(1 799.5 − 172.8) / 300}) / (1 + e^{(172.5 − 172.8) / 300})) / 1 800`, at

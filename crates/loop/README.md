@@ -63,8 +63,10 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   in release 0.2, a property, not an option. A route not yet in the set is added (a car route
   under `max_car_routes`, below); it is *found* when
   its cost without the path-size term (the sum with that column left out) is more than 3 % below
-  that of every alternative of its mode in the set (the first alternative of a mode counts as found): a faster car route counts
-  for a traveller whose bike is cheaper still. A smaller saving still enters the set; it only does not count as found. A set that changed has its path sizes rewritten at once, so
+  that of every alternative of its mode in the set (the first alternative of a mode counts as
+  found); the 3 % is of the cost's size, so it reads the same for a cost below zero. A car route
+  more than 3 % cheaper than the traveller's other car routes counts even when its bike is cheaper
+  still. A smaller saving still enters the set; it only does not count as found. A set that changed has its path sizes rewritten at once, so
   the logit's choice of the same iteration reads the path sizes of the set it chooses from. Transit offers, to a set without transit, every journey of
   `Raptor::by_rides`: for each number of rides that reaches the door earlier than every smaller
   number, the earliest journey with that many rides, fewest rides first (the last is the
