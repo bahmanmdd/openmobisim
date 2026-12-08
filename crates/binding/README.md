@@ -505,7 +505,7 @@ written and checked as files; their behaviour in a browser is not tested automat
   link count; eight regions that are no area each refused by name (three of them polygons of
   three points that repeat or lie on one line).
 - `test_10_delft.py`: Delft with signals ignored, the whole run through Python; release only,
-  skipped unless `TEST_10=1` (about a minute; not in CI); the file's header says what it judges.
+  skipped unless `TEST_10=1` (about a minute; CI sets it); the file's header says what it judges.
 - `test_determinism.py`: a logit run of 400 trips twice and at `RAYON_NUM_THREADS` 1 and 8:
   `trips.parquet` and `links.parquet` byte-identical.
 - `test_record.py`: `run_record.toml` read with Python's `tomllib`. The names under `[parameters]` are
