@@ -22,7 +22,7 @@ every parameter is named, has a documented default with its source, and can be c
 It is developed by [Bahman Madadi](https://bahmanmadadi.com), assistant professor at Université Gustave Eiffel and
 ENTPE, as an open tool for research and teaching, under the Apache-2.0 licence.
 
-```{figure} _static/figures/amsterdam_map.png
+```{figure} _static/figures/amsterdam_city.png
 :alt: A map of Amsterdam's simulated morning traffic, with a ribbon along each direction of each road, wider where the road's capacity is higher and coloured by its volume over capacity
 :width: 100%
 

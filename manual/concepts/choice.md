@@ -41,9 +41,21 @@ C_j = \sum_{k=1}^{16} \beta_{c,k} \, x_{j,k}
 $$
 
 where $x_{j,k}$ is attribute $k$ of the alternative and $\beta_{c,k}$ the class's coefficient of it. The cost is the
-**systematic utility** of the choice model with its sign turned: a positive coefficient makes an alternative worse,
-and **the least cost is the best**. The cost has no unit of its own; with the default coefficients one unit is worth
-ten minutes of driving.
+**systematic utility** of the choice model with its sign turned: a positive coefficient makes an alternative worse.
+The cost has no unit of its own; with the default coefficients one unit is worth ten minutes of driving.
+
+The **utility** of alternative $j$ to traveller $i$ is the systematic utility plus a random part:
+
+$$
+U_{ij} = -C_j + \varepsilon_{ij}
+$$
+
+where $\varepsilon_{ij}$, the **error term**, stands for what the sixteen attributes do not capture: the traveller's
+own **taste** for the alternative, which the model does not observe and which differs from one traveller to the next.
+Each traveller takes the alternative of greatest utility in its set. Under the least-cost choice there is no error term
+($\varepsilon_{ij} = 0$), so **the least cost is the best**. Under the logit $\varepsilon_{ij}$ is random, with the
+distribution given in [The logit family](#the-logit-family): two travellers with the same costs can take different
+alternatives, and an alternative that costs more than another is still taken by some travellers.
 
 | Attribute (column) | Unit | Default coefficient (cost per unit) | Filled for | What it holds |
 |---|---|---|---|---|
@@ -93,8 +105,14 @@ Both read the same cost. There is no third model, and none can be supplied from 
 
 % src: crates/choice/README.md ("Meanings and assumptions": Deterministic); crates/loop/README.md ("Choose", "Assess")
 
-Under `choice="deterministic"` a traveller takes the alternative of least cost in its set, with probability 1; of
-several of equal least cost, the first in the set. At the equilibrium of this model no traveller can lower its cost
+Under `choice="deterministic"` the error term is 0 and a traveller takes the alternative of least cost in its set,
+with probability 1:
+
+$$
+j^* = \arg\max_j U_{ij} = \arg\min_j C_j
+$$
+
+of several of equal least cost, the first in the set. At the equilibrium of this model no traveller can lower its cost
 by changing its alternative. The coefficient of the path size is read as 0, whatever is given: the path size
 corrects an error of the logit, and the least-cost choice has no such error. The run's record keeps the coefficient
 as given.
@@ -109,7 +127,21 @@ nest are more alike, in what the model does not observe, than alternatives of di
 $\mu$, a number above 0 and at most 1, says how much. The model is the nested logit with one nest scale (Ben-Akiva
 and Lerman 1985, chapter 10).
 
-Write $v_j = -C_j / \mu$ for alternative $j$. The **inclusive value** of nest $n$, also called its logsum, is
+In the utility $U_{ij} = -C_j + \varepsilon_{ij}$ of an alternative $j$ of nest $n$, the error term has two parts:
+
+$$
+\varepsilon_{ij} = \eta_{in} + \mu \, \zeta_{ij}
+$$
+
+where $\zeta_{ij}$ is the traveller's taste for the alternative itself, an independent draw from the standard Gumbel
+distribution (location 0, scale 1) for each traveller and alternative, and $\eta_{in}$ is the traveller's taste for
+the mode: one draw shared by every alternative of the nest, from the distribution that makes $\eta_{in} + \mu \,
+\zeta_{ij}$ standard Gumbel as well (Cardell 1997). The shared part is what makes the alternatives of one nest alike:
+the correlation between the error terms of two alternatives of one nest is $1 - \mu^2$, and of two alternatives of
+different nests 0. At $\mu = 1$ the shared part is 0 and every $\varepsilon_{ij}$ is an independent standard Gumbel
+draw.
+
+The traveller takes the alternative of greatest utility. Write $v_j = -C_j / \mu$ for alternative $j$. The **inclusive value** of nest $n$, also called its logsum, is
 
 $$
 I_n = \ln \sum_{j \in n} \exp(v_j)
@@ -143,8 +175,8 @@ C_j = \tilde C_j + \mu \, \beta_{PS} \ln PS_j
 \exp(v_j) = \exp\!\left(-\tilde C_j / \mu\right) \cdot PS_j^{\,-\beta_{PS}}
 $$
 
-The coefficient given, with its sign turned, is therefore the exponent of the path size in the weight of a route
-inside the car nest, at every nest scale. At the default $\beta_{PS} = -1$ the weight of a route is multiplied by its
+The error term is unchanged: the correction moves the systematic part alone. The coefficient given, with its sign
+turned, is therefore the exponent of the path size in the weight of a route inside the car nest, at every nest scale. At the default $\beta_{PS} = -1$ the weight of a route is multiplied by its
 path size: $n$ identical copies of a route, each of path size $1/n$, count together as the one route, and the other
 alternatives keep their probabilities. A coefficient of 0 switches the correction off. Bike routes, walk routes and
 transit journeys have a path size of 1 and no such term.
@@ -182,15 +214,20 @@ car routes are treated as similar. When the two routes also overlap (the last co
 % src: crates/choice/README.md ("Meanings and assumptions": sampling, draws); crates/types/README.md ("Outputs": rng, "Assumptions": determinism); crates/types/src/rng.rs (gumbel)
 
 The probabilities say how often an alternative is taken; a simulation needs each traveller to take one. The logit is
-a random-utility model: a traveller's utility is the systematic part plus a random part that the model does not
-observe, the traveller's **taste**. The simulator draws the taste and takes the best, in two stages:
+a random-utility model: a traveller's utility $U_{ij}$ is the systematic part $-C_j$ plus the error term
+$\varepsilon_{ij}$, the traveller's **taste** ([The logit family](#the-logit-family)). The simulator draws the taste
+and takes the alternative of greatest utility, in two stages:
 
-1. the nest $n$ with the greatest $\mu I_n + \varepsilon_n$;
-2. within that nest, the alternative $j$ with the greatest $v_j + \varepsilon_j$;
+1. the nest $n$ with the greatest $\mu I_n + \xi_{in}$;
+2. within that nest, the alternative $j$ with the greatest $v_j + \zeta_{ij}$;
 
-where every $\varepsilon$ is an independent draw from the standard Gumbel distribution, $\varepsilon = -\ln(-\ln u)$
-for a uniform number $u$ between 0 and 1. This sampling is exact: over many travellers each alternative is taken
-with the probability $P(j)$ above.
+where every $\xi_{in}$ and $\zeta_{ij}$ is an independent draw from the standard Gumbel distribution, $-\ln(-\ln u)$
+for a uniform number $u$ between 0 and 1. The second stage is the greatest utility within the nest, since
+$U_{ij} = \eta_{in} + \mu \, (v_j + \zeta_{ij})$. The first stage draws the nest of greatest utility directly: the
+greatest utility a nest offers, $\eta_{in} + \mu \max_{j \in n} (v_j + \zeta_{ij})$, is $\mu I_n$ plus a standard
+Gumbel draw, independent of which alternative of the nest attains it (McFadden 1978); the simulator draws that
+Gumbel term directly, as $\xi_{in}$.
+This sampling is exact: over many travellers each alternative is taken with the probability $P(j)$ above.
 
 **The draws are fixed for the whole run.** A draw is a function of three things only:
 
@@ -332,7 +369,13 @@ congestion, the shares of the modes agree with the logit's closed form within sa
   decisions. In R. W. Hall (ed.), *Handbook of Transportation Science*, 5–33. Kluwer.
 - Ben-Akiva, M. and Lerman, S. R. (1985). *Discrete Choice Analysis: Theory and Application to Travel Demand*. MIT
   Press. (Chapter 10: the nested logit.)
+- Cardell, N. S. (1997). Variance components structures for the extreme-value and logistic distributions with
+  application to models of heterogeneity. *Econometric Theory* 13(2), 185–213. (The shared part of the error term of
+  a nest.)
 - KiM Netherlands Institute for Transport Policy Analysis (2023). *Values of time and reliability in passenger
   transport*. (The source of the default value of time, 10 € per hour.)
+- McFadden, D. (1978). Modelling the choice of residential location. In A. Karlqvist, L. Lundqvist, F. Snickars and
+  J. W. Weibull (eds.), *Spatial Interaction Theory and Planning Models*, 75–96. North-Holland, Amsterdam. (The
+  greatest of Gumbel utilities and which alternative attains it.)
 
 The full list of the manual is in the [Bibliography](../reference/bibliography.md).

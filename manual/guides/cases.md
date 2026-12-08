@@ -103,7 +103,7 @@ the cap on the iterations, ended the run ([The iteration](../concepts/iteration.
 in [Running a run again](reproducibility.md). The case folder is not written to: a run never writes `run.toml`, and it
 refuses an `out` where one of its result files would replace an input.
 
-On a laptop, Delft's run takes 4.1 s and Paris's 77.2 s ([Run time](speed.md)).
+On a laptop, Delft's run takes 4.1 s and Paris's 83.2 s ([Run time](speed.md)).
 
 ## What the runs give
 

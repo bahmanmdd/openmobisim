@@ -553,7 +553,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "openmobisim-binding"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "openmobisim-demand",
  "openmobisim-graph",
@@ -570,7 +570,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-choice"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "libm",
  "openmobisim-types",
@@ -578,7 +578,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-demand"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "openmobisim-graph",
  "openmobisim-loading",
@@ -590,7 +590,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-graph"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "libm",
  "openmobisim-types",
@@ -598,7 +598,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-io-gtfs"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "csv-core",
  "openmobisim-demand",
@@ -611,7 +611,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-io-osm"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "flate2",
  "libm",
@@ -623,7 +623,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-io-parquet"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "arrow-array",
  "arrow-schema",
@@ -640,7 +640,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-loading"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "openmobisim-graph",
  "openmobisim-types",
@@ -648,7 +648,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-loop"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "libm",
  "openmobisim-choice",
@@ -663,7 +663,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-map"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "flate2",
  "openmobisim-demand",
@@ -677,7 +677,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-search"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "openmobisim-graph",
  "openmobisim-loading",
@@ -687,7 +687,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-summary"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "arrow-array",
  "openmobisim-demand",
@@ -703,7 +703,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-transit"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "openmobisim-types",
  "rayon",
@@ -711,7 +711,7 @@ dependencies = [
 
 [[package]]
 name = "openmobisim-types"
-version = "0.2.1-dev"
+version = "0.2.1"
 dependencies = [
  "libm",
  "rand_chacha",

@@ -42,11 +42,11 @@ for stage in ("search_s", "choose_s", "load_s", "measure_s", "assess_s"):
 ```
 
 ```text
-search_s    0.56 s at iteration 0,  2.38 s over the 12 iterations
-choose_s    0.00 s at iteration 0,  0.03 s over the 12 iterations
-load_s      0.10 s at iteration 0,  1.19 s over the 12 iterations
-measure_s   0.02 s at iteration 0,  0.44 s over the 12 iterations
-assess_s    0.00 s at iteration 0,  0.05 s over the 12 iterations
+search_s    0.49 s at iteration 0,  1.83 s over the 12 iterations
+choose_s    0.00 s at iteration 0,  0.05 s over the 12 iterations
+load_s      0.08 s at iteration 0,  1.18 s over the 12 iterations
+measure_s   0.02 s at iteration 0,  0.39 s over the 12 iterations
+assess_s    0.00 s at iteration 0,  0.01 s over the 12 iterations
 ```
 
 In this run of Delft the search takes most of the time, then the loading. The summary page shows the same five sums
@@ -63,26 +63,27 @@ reading the inputs and writing the files included.
 
 | Case | Travellers | Links, all modes | Iterations | Run time (s) | Search at iteration 0 (s) | Search, later iterations together (s) | Load, all iterations (s) | Measure, all iterations (s) | Peak memory (GB) |
 |---|---|---|---|---|---|---|---|---|---|
-| `dotnet` | 39 919 | 408 | 35 | 0.8 | 0.1 | 0.2 | 0.2 | 0.1 | 0.26 |
-| `delft` | 37 649 | 88 512 | 12 | 4.1 | 0.5 | 1.5 | 1.1 | 0.4 | 1.05 |
-| `lyon` | 117 073 | 413 832 | 15 | 45.3 | 18.7 | 13.7 | 6.4 | 2.6 | 4.37 |
-| `amsterdam` | 198 252 | 489 167 | 12 | 53.6 | 22.8 | 15.9 | 7.5 | 2.8 | 5.01 |
-| `paris` | 243 203 | 520 684 | 6 | 77.2 | 58.8 | 4.1 | 3.6 | 0.9 | 8.39 |
+| `dotnet` | 39 919 | 408 | 35 | 1.3 | 0.1 | 0.3 | 0.4 | 0.1 | 0.24 |
+| `delft` | 37 649 | 88 512 | 12 | 4.1 | 0.5 | 1.3 | 1.2 | 0.4 | 1.15 |
+| `lyon` | 117 073 | 413 832 | 15 | 51.4 | 19.3 | 17.2 | 8.1 | 3.3 | 4.48 |
+| `amsterdam` | 198 252 | 489 167 | 12 | 63.5 | 22.9 | 21.5 | 10.0 | 4.1 | 4.91 |
+| `paris` | 243 203 | 520 684 | 6 | 83.2 | 64.1 | 4.8 | 3.6 | 1.1 | 8.31 |
 
-Two runs of one case can differ by a few seconds and, in peak memory, by up to about 1 GB.
+Each value is the median of three runs. Two runs of one case can differ by up to about ten seconds (Paris: 78.7 to
+88.3 s) and, in peak memory, by up to about 1.5 GB (Lyon: 3.55 to 4.97 GB).
 
 What these five rows show:
 
 - **Run time and memory rise with the size of the case.** The five cases are in the same order by links, by run time
-  and by peak memory. The largest, Paris, used 8.4 GB of memory, more than the memory of a machine with 8 GB.
-- **The first search is the largest single part in the three large cities**: 41 % of Lyon's run time, 43 % of
-  Amsterdam's and 76 % of Paris's. It is the one search that covers bikes, walkers and public transport as well as
+  and by peak memory. The largest, Paris, used 8.3 GB of memory, more than the memory of a machine with 8 GB.
+- **The first search is the largest single part in the three large cities**: 38 % of Lyon's run time, 36 % of
+  Amsterdam's and 77 % of Paris's. It is the one search that covers bikes, walkers and public transport as well as
   cars. Paris has the most walk links of the five (426 740) and the most travellers.
 - **Each further iteration costs a car search, a loading and a measure.** In Lyon the fourteen later iterations took
-  13.7 s of search, about 1.4 s each; in Paris the five later iterations took 4.1 s, about 0.8 s each. Paris also has
+  17.2 s of search, about 1.2 s each; in Paris the five later iterations took 4.8 s, about 1.0 s each. Paris also has
   the fewest cars: 25.7 % of its travellers drive, against 57.3 % in Lyon ([The cases](cases.md)).
 - **The number of travellers alone does not set the time**: `dotnet` has more travellers than Delft and runs in a
-  fifth of the time, on a network of 408 links against 88 512.
+  third of the time, on a network of 408 links against 88 512.
 
 Five cases cannot separate the effect of the links from that of the travellers, the modes or the timetable: the cases
 differ in all of them at once. For a case of your own, the stage seconds of a short trial run
@@ -107,11 +108,11 @@ sets how many ([Running a run again](reproducibility.md)). The results are the s
 
 | Threads | Run time (s) | Search, all iterations (s) | Load, all iterations (s) | Measure, all iterations (s) |
 |---|---|---|---|---|
-| 1 | 18.2 | 13.5 | 1.1 | 2.4 |
-| 2 | 10.5 | 7.2 | 1.1 | 1.3 |
-| 4 | 6.5 | 3.9 | 1.1 | 0.7 |
-| 8 | 4.5 | 2.2 | 1.1 | 0.4 |
-| 12 | 4.1 | 2.0 | 1.1 | 0.3 |
+| 1 | 20.2 | 14.7 | 1.2 | 3.1 |
+| 2 | 11.3 | 7.6 | 1.2 | 1.6 |
+| 4 | 6.9 | 3.9 | 1.2 | 0.9 |
+| 8 | 4.9 | 2.4 | 1.2 | 0.5 |
+| 12 | 4.6 | 2.1 | 1.3 | 0.5 |
 
 The search and the measure take less time with more threads; the loading takes the same time at every count. From 8
 to 12 threads little changes on this machine, whose 12 cores are 8 fast and 4 slower ones.

@@ -78,7 +78,9 @@ $$
 
 with $t_\text{ride}$ the minutes on the bike links, $t_\text{walk}$ the minutes walked between the two doors and the
 bike network, and $\beta_\text{ride}$, $\beta_\text{walk}$ and $\beta_\text{bike}$ the coefficients `bike_ride_min` (0.1 per
-minute by default), `walk_min` (0.165 per minute) and `is_bike` (0) of the traveller's class. Raising `is_bike` makes cycling less attractive at every
+minute by default), `walk_min` (0.165 per minute) and `is_bike` (0) of the traveller's class. Its utility is $-\text{cost}_\text{bike} + \varepsilon_\text{bike}$, where the error term
+$\varepsilon_\text{bike}$ is the traveller's own random taste for the bike under the logit and 0 under the least-cost
+choice ([Choice](../concepts/choice.md#the-cost-of-an-alternative)). Raising `is_bike` makes cycling less attractive at every
 distance; lowering `bike_ride_min` favours it more the longer the ride. [Traveller classes](classes.md) shows such a
 change and its effect on the mode shares.
 
