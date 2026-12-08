@@ -67,7 +67,7 @@ reading the inputs and writing the files included.
 | `delft` | 37 649 | 88 512 | 12 | 4.1 | 0.5 | 1.3 | 1.2 | 0.4 | 1.15 |
 | `lyon` | 117 073 | 413 832 | 15 | 51.4 | 19.3 | 17.2 | 8.1 | 3.3 | 4.48 |
 | `amsterdam` | 198 252 | 489 167 | 12 | 63.5 | 22.9 | 21.5 | 10.0 | 4.1 | 4.91 |
-| `paris` | 243 203 | 520 684 | 6 | 83.2 | 64.1 | 4.8 | 3.6 | 1.1 | 8.31 |
+| `paris` | 243 203 | 520 684 | 6 | 83.2 | 64.1 | 4.7 | 3.6 | 1.0 | 8.31 |
 
 Each value is the median of three runs. Two runs of one case can differ by up to about ten seconds (Paris: 78.7 to
 88.3 s) and, in peak memory, by up to about 1.5 GB (Lyon: 3.55 to 4.97 GB).
@@ -80,7 +80,7 @@ What these five rows show:
   Amsterdam's and 77 % of Paris's. It is the one search that covers bikes, walkers and public transport as well as
   cars. Paris has the most walk links of the five (426 740) and the most travellers.
 - **Each further iteration costs a car search, a loading and a measure.** In Lyon the fourteen later iterations took
-  17.2 s of search, about 1.2 s each; in Paris the five later iterations took 4.8 s, about 1.0 s each. Paris also has
+  17.2 s of search, about 1.2 s each; in Paris the five later iterations took 4.7 s, about 0.9 s each. Paris also has
   the fewest cars: 25.7 % of its travellers drive, against 57.3 % in Lyon ([The cases](cases.md)).
 - **The number of travellers alone does not set the time**: `dotnet` has more travellers than Delft and runs in a
   third of the time, on a network of 408 links against 88 512.
@@ -114,8 +114,10 @@ sets how many ([Running a run again](reproducibility.md)). The results are the s
 | 8 | 4.9 | 2.4 | 1.2 | 0.5 |
 | 12 | 4.6 | 2.1 | 1.3 | 0.5 |
 
-The search and the measure take less time with more threads; the loading takes the same time at every count. From 8
-to 12 threads little changes on this machine, whose 12 cores are 8 fast and 4 slower ones.
+Two runs at the same setting can differ: at 12 threads, the default on this machine, Delft took 4.6 s here and 4.1 s
+in the table of the five cases. The search and the measure take less time with more threads; the loading takes the
+same time at every count. From 8 to 12 threads little changes on this machine, whose 12 cores are 8 fast and 4 slower
+ones.
 
 ## For bikes
 

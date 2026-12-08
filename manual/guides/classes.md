@@ -46,9 +46,10 @@ $$
 $$
 
 with $\beta_{c,k}$ the class's coefficients. A cost is what the traveller wants little of: a positive coefficient
-makes more of its attribute worse. The traveller's utility of the alternative is $-\text{cost} + \varepsilon$, where the error term
-$\varepsilon$ is its own random taste under the logit and 0 under the least-cost choice ([Choice](../concepts/choice.md#the-cost-of-an-alternative)). An alternative fills only the columns of its own mode, and the nine times of any
-alternative add up to its door-to-door time.
+makes more of its attribute worse. The traveller's utility of the alternative is $-\text{cost} + \varepsilon$, where
+the error term $\varepsilon$ is its own random taste under the logit and 0 under the least-cost choice
+([Choice](../concepts/choice.md#the-cost-of-an-alternative)). An alternative fills only the columns of its own mode,
+and the nine times of any alternative add up to its door-to-door time.
 
 | Position | Name | What it multiplies | Default |
 |---|---|---|---|

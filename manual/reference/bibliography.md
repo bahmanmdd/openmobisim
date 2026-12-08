@@ -15,7 +15,7 @@ Braess, D. (1968). Über ein Paradoxon aus der Verkehrsplanung. *Unternehmensfor
 : The network of test 4. Cited in [Validation](../concepts/validation.md).
 
 Cardell, N. S. (1997). Variance components structures for the extreme-value and logistic distributions with application to models of heterogeneity. *Econometric Theory* 13(2), 185–213.
-: The distribution of the part of the error term that the alternatives of one nest share, which makes the nested logit a random-utility model. Cited in [Choice](../concepts/choice.md).
+: The explicit split of the nested logit's error term into a part the alternatives of a nest share and a part of each alternative's own. Cited in [Choice](../concepts/choice.md).
 
 Cerema (2016). *Évaluation de la capacité aux feux, retour d'observations en France*. October 2016.
 : The capacity of a signalised approach lane, the saturation flow times the green time over the cycle. Cited in [Networks](../concepts/networks.md); a source of `osm_class_defaults`.
@@ -72,7 +72,7 @@ Mahmassani, H. S. and Chang, G.-L. (1987). On boundedly rational user equilibriu
 : The band of indifference in the rate at which travellers are offered a new choice under the least-cost choice. Cited in [The iteration](../concepts/iteration.md).
 
 McFadden, D. (1978). Modelling the choice of residential location. In A. Karlqvist, L. Lundqvist, F. Snickars and J. W. Weibull (eds.), *Spatial Interaction Theory and Planning Models*, pp. 75–96. North-Holland, Amsterdam.
-: The generalised extreme-value models; the greatest of independent Gumbel utilities is Gumbel, independent of which alternative attains it, the ground of the simulator's sampling in two stages. Cited in [Choice](../concepts/choice.md).
+: The generalised extreme-value models, the nested logit among them, derived from random utility; the ground of the simulator's sampling in two stages. Cited in [Choice](../concepts/choice.md).
 
 Newell, G. F. (1982). *Applications of Queueing Theory*, 2nd edition. Chapman and Hall, London.
 : Two bottlenecks in a row. Cited in [The loading](../concepts/loading.md).

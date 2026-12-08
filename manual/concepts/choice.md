@@ -141,7 +141,8 @@ the correlation between the error terms of two alternatives of one nest is $1 - 
 different nests 0. At $\mu = 1$ the shared part is 0 and every $\varepsilon_{ij}$ is an independent standard Gumbel
 draw.
 
-The traveller takes the alternative of greatest utility. Write $v_j = -C_j / \mu$ for alternative $j$. The **inclusive value** of nest $n$, also called its logsum, is
+The traveller takes the alternative of greatest utility. Write $v_j = -C_j / \mu$ for alternative $j$. The
+**inclusive value** of nest $n$, also called its logsum, is
 
 $$
 I_n = \ln \sum_{j \in n} \exp(v_j)
@@ -176,10 +177,11 @@ C_j = \tilde C_j + \mu \, \beta_{PS} \ln PS_j
 $$
 
 The error term is unchanged: the correction moves the systematic part alone. The coefficient given, with its sign
-turned, is therefore the exponent of the path size in the weight of a route inside the car nest, at every nest scale. At the default $\beta_{PS} = -1$ the weight of a route is multiplied by its
-path size: $n$ identical copies of a route, each of path size $1/n$, count together as the one route, and the other
-alternatives keep their probabilities. A coefficient of 0 switches the correction off. Bike routes, walk routes and
-transit journeys have a path size of 1 and no such term.
+turned, is therefore the exponent of the path size in the weight of a route inside the car nest, at every nest scale.
+At the default $\beta_{PS} = -1$ the weight of a route is multiplied by its path size: $n$ identical copies of a
+route, each of path size $1/n$, count together as the one route, and the other alternatives keep their probabilities.
+A coefficient of 0 switches the correction off. Bike routes, walk routes and transit journeys have a path size of 1
+and no such term.
 
 | Parameter | Default | Unit | What it sets |
 |---|---|---|---|
@@ -215,8 +217,9 @@ car routes are treated as similar. When the two routes also overlap (the last co
 
 The probabilities say how often an alternative is taken; a simulation needs each traveller to take one. The logit is
 a random-utility model: a traveller's utility $U_{ij}$ is the systematic part $-C_j$ plus the error term
-$\varepsilon_{ij}$, the traveller's **taste** ([The logit family](#the-logit-family)). The simulator draws the taste
-and takes the alternative of greatest utility, in two stages:
+$\varepsilon_{ij}$, the traveller's **taste** ([The logit family](#the-logit-family)). The simulator does not draw
+the shared part $\eta_{in}$: it draws, for each traveller, one standard Gumbel number $\zeta_{ij}$ per alternative and
+one, $\xi_{in}$, per mode, and takes the alternative of greatest utility in two stages:
 
 1. the nest $n$ with the greatest $\mu I_n + \xi_{in}$;
 2. within that nest, the alternative $j$ with the greatest $v_j + \zeta_{ij}$;
@@ -225,9 +228,9 @@ where every $\xi_{in}$ and $\zeta_{ij}$ is an independent draw from the standard
 for a uniform number $u$ between 0 and 1. The second stage is the greatest utility within the nest, since
 $U_{ij} = \eta_{in} + \mu \, (v_j + \zeta_{ij})$. The first stage draws the nest of greatest utility directly: the
 greatest utility a nest offers, $\eta_{in} + \mu \max_{j \in n} (v_j + \zeta_{ij})$, is $\mu I_n$ plus a standard
-Gumbel draw, independent of which alternative of the nest attains it (McFadden 1978); the simulator draws that
-Gumbel term directly, as $\xi_{in}$.
-This sampling is exact: over many travellers each alternative is taken with the probability $P(j)$ above.
+Gumbel draw, independent of which alternative of the nest attains it (McFadden 1978; Cardell 1997); the simulator
+draws that Gumbel term directly, as $\xi_{in}$. This sampling is exact: over many travellers each alternative is
+taken with the probability $P(j)$ above.
 
 **The draws are fixed for the whole run.** A draw is a function of three things only:
 
