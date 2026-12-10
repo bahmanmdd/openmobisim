@@ -63,12 +63,12 @@ for name in ("trips.parquet", "links.parquet", "routes.parquet", "iterations.par
 trips.parquet 3124ce290285 3124ce290285 True
 links.parquet 7ab2410856ed 7ab2410856ed True
 routes.parquet 986eede016d5 986eede016d5 True
-iterations.parquet 4ffdb07e4b4b 4022b540789e False
-run_record.toml 1a15b5f9f5bc 1a15b5f9f5bc True
+iterations.parquet d66a1786627d c91450a24cf0 False
+run_record.toml 20dc32b6863e 20dc32b6863e True
 ```
 
 The iterations tables differ in the seconds each stage took, which no two runs share (here the whole script took
-about 17 s at 1 thread and about 4 s at 8, the reading of the inputs included, on a laptop;
+about 12 s at 1 thread and about 3 s at 8, the reading of the inputs included, on a laptop;
 [Run time](../guides/speed.md)).
 
 ## How it is achieved
