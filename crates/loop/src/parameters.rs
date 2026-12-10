@@ -167,6 +167,16 @@ pub struct Parameters {
     /// finds for it (iteration 0), the cheapest for it, ties to the first found, kept in the order
     /// found.
     pub max_transit_journeys: u32,
+    /// The car search's bound on the rest of the way knows at most this many links of the last
+    /// loading, those with the most car delay, each at the least time it gave over the instants
+    /// a car can enter it ([`LinkTimes::with_worst`]); 0: none, the bound is the free-flow
+    /// time. It changes how much the search explores, never a route.
+    ///
+    /// [`LinkTimes::with_worst`]: openmobisim_loading::link_times::LinkTimes::with_worst
+    pub bound_links: u32,
+    /// The width of the bins of entry instants over which those least times are taken,
+    /// seconds, at least 1. It changes how much the search explores, never a route.
+    pub bound_bin: u32,
     /// The choice model.
     pub choice: ChoiceModel,
     /// The nest scale of the logit, in (0, 1]; read by [`ChoiceModel::Logit`] only.
@@ -212,6 +222,8 @@ impl Parameters {
             max_car_routes: 6,
             max_car_routes_per: CarRoutesPer::Traveller,
             max_transit_journeys: 10,
+            bound_links: 30,
+            bound_bin: 20,
             choice: ChoiceModel::Logit,
             nest_scale: 0.5,
             step_exponent: 0.75,

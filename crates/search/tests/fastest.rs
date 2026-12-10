@@ -54,6 +54,7 @@ fn fastest_for(
         mode,
         departure: Duration(f64::from(departure)),
         trip: car.map(TripId::new),
+        known: None,
     })
 }
 
@@ -361,6 +362,7 @@ fn six_queries() -> (Network, LinkTimes, [Query; 6], [ByHand; 6]) {
         mode,
         departure: Duration(f64::from(departure)),
         trip: car.map(TripId::new),
+        known: None,
     };
     let queries = [
         query((a, b), Mode::Car, 300, Some(150)),

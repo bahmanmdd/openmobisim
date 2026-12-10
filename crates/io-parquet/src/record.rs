@@ -97,7 +97,7 @@ const END_USED: &str = "s: window_end_s, moved up to a whole link_bin when it wa
 /// The rows of `PARAMETERS.md` written under `[parameters]`, in order, each with its unit as
 /// that table's Unit column writes it (`coefficients` is written as tables after them;
 /// `osm_class_defaults` is not written).
-const UNITS: [(&str, &str); 18] = [
+const UNITS: [(&str, &str); 20] = [
     ("capacity_per_lane", "veh/h per lane"),
     ("bike_speed", "km/h"),
     ("walk_speed", "km/h"),
@@ -116,6 +116,8 @@ const UNITS: [(&str, &str); 18] = [
     ("iteration_floor", "iterations"),
     ("link_bin", "s"),
     ("seed", "none"),
+    ("bound_links", "links"),
+    ("bound_bin", "s"),
 ];
 
 /// Every table of the record, by its dotted name (`""` for the top), and the keys the writer may
@@ -159,6 +161,8 @@ pub const KEYS: [(&str, &[&str]); 11] = [
             "iteration_floor",
             "link_bin",
             "seed",
+            "bound_links",
+            "bound_bin",
             "coefficients",
         ],
     ),
@@ -347,6 +351,8 @@ fn parameter<'a>(name: &str, given: &Given<'a>) -> Option<Value<'a>> {
         "iteration_floor" => Value::Int(u64::from(p.iteration_floor)),
         "link_bin" => Value::Int(u64::from(p.link_bin)),
         "seed" => Value::Int(p.seed),
+        "bound_links" => Value::Int(u64::from(p.bound_links)),
+        "bound_bin" => Value::Int(u64::from(p.bound_bin)),
         other => unreachable!("{other} is not a row of UNITS"),
     })
 }

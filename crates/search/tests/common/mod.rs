@@ -186,6 +186,32 @@ pub fn l_route_cars(
     out
 }
 
+/// A congested 30 × 30 grid, its 30 000 cars and their loading, for the tests of the bound over
+/// the worst links: links of 100 m at 50 km/h; with `rivers` false, two in five links weak (240
+/// and 600 veh/h, by a hash of their ends) and the others of one lane of 1 800 veh/h, so that
+/// the delay is spread over many links; with `rivers` true, the weak links are instead the 60
+/// that cross between the two middle columns (240 veh/h) and the 60 between the two middle rows
+/// (600 veh/h): two rivers no route gets round, so the delay sits on few links and some routes
+/// meet two of them in a row. The cars take random L-shaped routes, departing in the first
+/// 3 000 s of a window of 7 200 s (bins of 300 s); draws from seed 11.
+#[must_use]
+pub fn congested_grid(rivers: bool) -> (Network, Vec<Vehicle>, LinkTimes) {
+    let n = 30;
+    let side = |x: u32| x < n / 2;
+    let net = grid_with(n, |a, z| match (a.0 * 7 + a.1 * 13 + z.0 * 17 + z.1 * 29) % 5 {
+        _ if rivers && side(a.1) != side(z.1) => car_link(100.0, 240.0),
+        _ if rivers && side(a.0) != side(z.0) => car_link(100.0, 600.0),
+        _ if rivers => row(1, 50.0),
+        0 => car_link(100.0, 240.0),
+        1 => car_link(100.0, 600.0),
+        _ => row(1, 50.0),
+    });
+    let mut draws = Draws::new(11);
+    let cars = l_route_cars(&net, n, 30_000, 3_000, &mut draws);
+    let times = loaded(&net, &cars, window(300, 7_200));
+    (net, cars, times)
+}
+
 /// A stream of pseudo-random numbers in `[0, 1)`: splitmix64 (Steele, Lea and Flood 2014), for
 /// test inputs only.
 #[derive(Clone, Debug)]

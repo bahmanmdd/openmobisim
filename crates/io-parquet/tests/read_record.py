@@ -52,6 +52,8 @@ PARAMETERS = {
     "link_bin": 60,
     # Default.
     "seed": 0,
+    "bound_links": 30,
+    "bound_bin": 20,
     "coefficients": {"commute": dict(zip(COLUMNS, TIME_ONLY)),
                      "leisure": dict(zip(COLUMNS, TIME_ONLY))},
 }

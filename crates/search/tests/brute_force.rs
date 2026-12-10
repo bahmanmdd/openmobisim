@@ -8,6 +8,13 @@
 //! and Smith 1993). Run for one loading, and again over 40 loadings with half the queries
 //! asked by a traveller of the loading, whose own car is then not in its way.
 //!
+//! Each query is asked of the search at five settings of its bound's worst links (none, which
+//! is the free-flow bound; 3, 6 and 30 links, 30 being every link with a queue here; bins of 5,
+//! 20, 60 and 300 s), untold and told a known arrival: that of every simple path, walked as
+//! above, and the departure itself, which no route reaches. By the search's argument none of
+//! these changes the route (a told search that reaches nothing by its arrival is run again
+//! untold), so every answer is the same route, link for link, held against every path.
+//!
 //! The tree form (`reach`) against the same enumeration: over 40 loadings, 2 000 trees from a
 //! random origin at a random second of the first 1 200, by no traveller of the loading, with a
 //! bound of 120.02 s and again of 300.02 s. The first lies between the free-flow times of the
@@ -39,7 +46,7 @@ use common::{Draws, VALUES, at, car_link, loaded, vehicle, window};
 use openmobisim_graph::network::{Network, NetworkBuilder};
 use openmobisim_loading::input::Vehicle;
 use openmobisim_loading::link_times::{LinkTimes, Reader};
-use openmobisim_search::search::{Query, Search};
+use openmobisim_search::search::{Query, Search, Worst};
 use openmobisim_types::ids::{EntityId, LinkId, NodeId, TripId};
 use openmobisim_types::mode::Mode;
 use openmobisim_types::time::Second;
@@ -151,16 +158,25 @@ fn walk(times: &LinkTimes, path: &[LinkId], departure: f64, reader: Reader) -> f
     (start + times.route_time(path, Mode::Car, start, reader)).get()
 }
 
-/// Ask 200 queries of `search` in the first 1 200 s and hold each against every simple path;
-/// with `recorded`, every other query is by a traveller of the loading (a trip below 300).
-/// How many arrived over 1 s later than at free flow, and how many took two links or more.
+/// The settings of the worst links the search's bound knows: how many links at most, and the
+/// width of their bins in seconds.
+const SETTINGS: [(u32, u32); 5] = [(0, 20), (3, 60), (6, 5), (30, 20), (30, 300)];
+
+/// Ask 200 queries in the first 1 200 s, of the search at each of [`SETTINGS`], untold and
+/// told, and hold each answer against every simple path; with `recorded`, every other query is
+/// by a traveller of the loading (a trip below 300). How many arrived over 1 s later than at
+/// free flow, and how many took two links or more.
 fn against_every_path(
     net: &Network,
     times: &LinkTimes,
     draws: &mut Draws,
     recorded: bool,
 ) -> (usize, usize) {
-    let mut search = Search::new(net, times);
+    let read: Vec<LinkTimes> =
+        SETTINGS.iter().map(|&(links, bin)| times.clone().with_worst(links, bin)).collect();
+    let worst: Vec<Worst> = read.iter().map(|t| Worst::new(net, t)).collect();
+    let mut searches: Vec<Search> =
+        read.iter().zip(&worst).map(|(t, w)| Search::over(net, t, w)).collect();
     let (mut delayed, mut detours) = (0, 0);
     for k in 0..200 {
         let (origin, destination) = (NodeId::new(draws.below(5)), NodeId::new(draws.below(5)));
@@ -168,9 +184,26 @@ fn against_every_path(
         let trip = (recorded && k % 2 == 0).then(|| TripId::new(draws.below(300)));
         let reader = trip.map_or_else(Reader::stranger, Reader::of);
         let t = f64::from(departure);
-        let query = Query { origin, destination, mode: Mode::Car, departure: Duration(t), trip };
-        let route = search.fastest(&query).expect("every pair is linked");
+        let query = Query {
+            origin,
+            destination,
+            mode: Mode::Car,
+            departure: Duration(t),
+            trip,
+            known: None,
+        };
+        let route = searches[0].fastest(&query).expect("every pair is linked");
         let paths = simple_paths(net, origin, destination);
+        // At every setting, untold and told the arrival of any path or one nothing reaches, the
+        // search answers the same.
+        for (search, (links, bin)) in searches.iter_mut().zip(SETTINGS) {
+            let at = format!("{links} worst links, bins of {bin} s");
+            assert_eq!(search.fastest(&query).as_ref(), Some(&route), "untold, {at}");
+            for known in paths.iter().map(|p| walk(times, p, t, reader)).chain([t]) {
+                let told = Query { known: Some(Duration(known)), ..query };
+                assert_eq!(search.fastest(&told).as_ref(), Some(&route), "told {known} s, {at}");
+            }
+        }
         let best = paths.iter().map(|p| walk(times, p, t, reader)).fold(f64::INFINITY, f64::min);
         let got = route.arrival.get();
         let q = format!("{origin} to {destination} at {departure} s for {trip:?}");

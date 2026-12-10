@@ -33,20 +33,31 @@ fn modes_at(iteration: u32) -> &'static [Mode] {
 }
 
 /// Per trip, the fastest route by `mode` at the reading, or `None` for a trip without the mode
-/// or without a route.
-fn routes_by(ctx: &Context<'_>, times: &LinkTimes, mode: Mode) -> Vec<Option<Route>> {
+/// or without a route. The search is told the arrival of the fastest route of the mode the
+/// trip's set holds (a car route's time is the last measure's, on this reading), a millionth
+/// of a second added against rounding: it drops what cannot arrive by then.
+fn routes_by(
+    ctx: &Context<'_>,
+    times: &LinkTimes,
+    mode: Mode,
+    sets: &[Vec<Alternative>],
+) -> Vec<Option<Route>> {
     let mut who = Vec::new();
     let mut queries = Vec::new();
     for i in 0..ctx.trip_count() {
         let trip = ctx.trip(i);
         let Some((o, d)) = ctx.ends(i, mode) else { continue };
         who.push(i);
+        let held = sets[i].iter().filter(|a| a.mode == mode).map(|a| a.time);
+        let fastest = held.fold(f64::INFINITY, f64::min);
+        let known = ctx.departure[i] + fastest - ctx.gap_walk(d.gap).get() + 1e-6;
         queries.push(Query {
             origin: o.node,
             destination: d.node,
             mode,
             departure: Duration(ctx.departure[i] + ctx.gap_walk(o.gap).get()),
             trip: Some(trip),
+            known: known.is_finite().then_some(Duration(known)),
         });
     }
     let answers = fastest_many(ctx.network, times, &queries);
@@ -405,7 +416,7 @@ pub(crate) fn search(
     iteration: u32,
 ) -> u64 {
     let mut routes: Vec<(Mode, Vec<Option<Route>>)> =
-        modes_at(iteration).iter().map(|&m| (m, routes_by(ctx, times, m))).collect();
+        modes_at(iteration).iter().map(|&m| (m, routes_by(ctx, times, m, sets))).collect();
     let limit = ctx.parameters.max_car_routes as usize;
     let per_traveller = match ctx.parameters.max_car_routes_per {
         CarRoutesPer::Traveller => Some(limit),

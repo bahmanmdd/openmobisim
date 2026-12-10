@@ -36,6 +36,7 @@ fn ten_thousand_queries_on_a_loaded_100_by_100_grid() {
             mode: Mode::Car,
             departure: Duration(f64::from(draws.below(5_400))),
             trip: None,
+            known: None,
         })
         .collect();
     let mut answers = Vec::new();

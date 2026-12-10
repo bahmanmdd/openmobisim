@@ -43,6 +43,27 @@
 //! from a backward search run to the end. A [`Search`] keeps the bound of the destination and
 //! mode it last served, so queries to one destination share it.
 //!
+//! # A known arrival, and the worst links
+//!
+//! A query can carry a **known arrival** ([`Query::known`]): an arrival at the destination the
+//! traveller can make, that of a route it holds, walked on these link times. The search then
+//! drops every label whose key is after it, since no route through such a label arrives by
+//! then; if the destination is not reached by it, the search is run again untold. The answer
+//! is the one untold.
+//!
+//! Under queues the free-flow bound is far too low, and the search settles many nodes that
+//! only seem promising. A search made with [`Search::over`] knows the **worst links** of the
+//! loading ([`LinkTimes::worst`], held as [`Worst`]): the links with the most car delay. For a
+//! car told a known arrival, its bound from a node is the shortest time to the destination in
+//! a network where every link takes its free-flow time but the worst links, each the least
+//! time it gives ([`LinkTimes::least`]) over the instants at which a label the search keeps can
+//! enter it ([`Search::aim`]). Such a bound is a shortest time over times never above those the
+//! search reads on a label it keeps, so the key does not fall along any link such a label
+//! crosses, and every node the search settles carries the label plain Dijkstra gives it: the
+//! route is the same, link for link (the argument of the goal-directed order, above, with this
+//! bound). Untold, every such least time is the free-flow time, and the bound is the free-flow
+//! time to the destination. A bike and a walker read no queue and are not told.
+//!
 //! # Equal arrivals: the tie rule
 //!
 //! Where two routes reach a node at exactly the same instant, the search keeps the **shorter
@@ -81,7 +102,9 @@
 //! The scratch is 40 bytes per node (32 of labels, 8 of the bound), reused across queries: a
 //! query resets only the nodes it touched, and a new destination only the nodes its bound
 //! touched, so a query costs what it explores, not the size of the network. [`fastest_many`]
-//! keeps one scratch per thread.
+//! keeps one scratch per thread. The worst links cost 8 bytes per node and worst link, and one
+//! backward search over the network per worst link, once per table of link times, shared by
+//! every thread.
 
 use core::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -120,6 +143,12 @@ pub struct Query {
     /// The traveller: its trip, whose own car in the last loading is not in its way; `None`
     /// for a traveller the loading did not have.
     pub trip: Option<TripId>,
+    /// An arrival at the destination known to be possible, in seconds since the window's
+    /// start: that of a route the traveller holds, walked on these link times. The search then
+    /// drops every label that cannot arrive by it, and its bound on the rest of the way counts
+    /// the worst links at their least time up to it ([`Search::aim`]). It changes no answer: a
+    /// search that finds no route by it is run again without it.
+    pub known: Option<Duration>,
 }
 
 impl Query {
@@ -174,7 +203,7 @@ enum Stop {
 
 /// The free-flow time by one mode from every node to one destination: the bound on the rest of
 /// the way (see the module documentation). A label-setting search over the links entering each
-/// node, run on only as far as it is asked.
+/// node, run on only as far as it is asked. It can leave links out ([`Worst::place`]).
 #[derive(Clone, Debug)]
 struct ToGoal {
     /// The destination and the mode it serves; none before the first.
@@ -221,7 +250,9 @@ impl ToGoal {
 
     /// Settle the next node: take the least time off the queue and offer, over each link
     /// entering its node, that time plus the link's free-flow time to the link's upstream node.
-    fn settle_next(&mut self, net: &Network) {
+    /// A link with a place in `out` (per link, `u32::MAX` for none; empty for none at all) is
+    /// left out.
+    fn settle_next(&mut self, net: &Network, out: &[u32]) {
         let (Some((_, mode)), Some(Entry { arrival: at, node, .. })) = (self.goal, self.heap.pop())
         else {
             return;
@@ -231,7 +262,9 @@ impl ToGoal {
             return; // a longer time of a node since found nearer
         }
         for &link in net.in_links(node) {
-            if net.modes(link).contains(mode) {
+            if net.modes(link).contains(mode)
+                && out.get(link.index()).is_none_or(|&p| p == u32::MAX)
+            {
                 self.offer(net.upstream(link), at + net.free_flow_time(link, mode).get());
             }
         }
@@ -240,10 +273,11 @@ impl ToGoal {
     /// The time from `node` to the destination, infinity where it cannot be reached. The search
     /// is run on only until that time is known: a time is final once no time still queued is
     /// below it, and a node never offered one is known to be out of reach when the queue has
-    /// run dry.
-    fn time(&mut self, net: &Network, node: NodeId) -> f64 {
-        while self.heap.peek().is_some_and(|next| next.arrival < self.time[node.index()]) {
-            self.settle_next(net);
+    /// run dry. Nor is it run on past `cap`: a time above `cap` is returned as some time above
+    /// it, for a caller to whom such a time is as good as none.
+    fn time(&mut self, net: &Network, out: &[u32], node: NodeId, cap: f64) -> f64 {
+        while self.heap.peek().is_some_and(|next| next.arrival < self.time[node.index()].min(cap)) {
+            self.settle_next(net, out);
         }
         self.time[node.index()]
     }
@@ -251,7 +285,7 @@ impl ToGoal {
     /// Every node at most `bound` seconds from the destination, with its time, by node id.
     fn within(&mut self, net: &Network, bound: f64) -> Vec<(NodeId, Duration)> {
         while self.heap.peek().is_some_and(|next| next.arrival <= bound) {
-            self.settle_next(net);
+            self.settle_next(net, &[]);
         }
         let mut out: Vec<(NodeId, Duration)> = self
             .touched
@@ -261,6 +295,90 @@ impl ToGoal {
             .collect();
         out.sort_unstable_by_key(|&(n, _)| n);
         out
+    }
+}
+
+/// What the bound on the rest of a car's way knows of the last loading: its worst links
+/// ([`LinkTimes::worst`], `m` of them) and the free-flow times around them. Made once per
+/// loading and read by every thread. See [`Search::aim`] for the bound.
+#[derive(Clone, Debug)]
+pub struct Worst {
+    /// Per link of the network, its place among the worst links, `u32::MAX` for none.
+    place: Vec<u32>,
+    /// Per worst link, its free-flow time and its downstream node.
+    free: Vec<f64>,
+    down: Vec<NodeId>,
+    /// `to[v * m + i]`: the free-flow time from node `v` to the upstream node of worst link
+    /// `i` over the network without the worst links.
+    to: Vec<f64>,
+    /// `between[j * m + i]`: that time from the downstream node of worst link `j`.
+    between: Vec<f64>,
+    /// `through[j * m + i]`: the free-flow time over worst link `j` and on from its downstream
+    /// node to the upstream node of worst link `i`, over the whole network.
+    through: Vec<f64>,
+}
+
+impl Worst {
+    /// The worst links of `times` on `network`: one search per link, backward from its
+    /// upstream node on free-flow times over the network without the worst links, run to the
+    /// end (in parallel; each depends on nothing but its link).
+    ///
+    /// # Panics
+    ///
+    /// If `times` was not made from a loading on `network`.
+    #[must_use]
+    pub fn new(network: &Network, times: &LinkTimes) -> Self {
+        let (links, nodes) = (times.worst(), network.node_count() as usize);
+        let m = links.len();
+        let mut place = vec![u32::MAX; network.link_count() as usize];
+        for (i, link) in (0_u32..).zip(links) {
+            place[link.index()] = i;
+        }
+        let columns: Vec<Vec<f64>> = links
+            .par_iter()
+            .map(|&link| {
+                let mut search = ToGoal::new(nodes);
+                search.start(network.upstream(link), Mode::Car);
+                while !search.heap.is_empty() {
+                    search.settle_next(network, &place);
+                }
+                search.time
+            })
+            .collect();
+        let mut to = vec![0.0; nodes * m];
+        for (i, column) in columns.iter().enumerate() {
+            for (v, &time) in column.iter().enumerate() {
+                to[v * m + i] = time;
+            }
+        }
+        let free: Vec<f64> =
+            links.iter().map(|&l| network.free_flow_time(l, Mode::Car).get()).collect();
+        let down: Vec<NodeId> = links.iter().map(|&l| network.downstream(l)).collect();
+        let between: Vec<f64> =
+            down.iter().flat_map(|d| &to[d.index() * m..(d.index() + 1) * m]).copied().collect();
+        // Over the whole network: from one worst link's downstream node to another's upstream
+        // node, by way of any worst links at their free-flow times (Floyd and Warshall).
+        let mut through = between.clone();
+        for k in 0..m {
+            for j in 0..m {
+                for i in 0..m {
+                    let by = through[j * m + k] + free[k] + through[k * m + i];
+                    through[j * m + i] = through[j * m + i].min(by);
+                }
+            }
+        }
+        for j in 0..m {
+            for i in 0..m {
+                through[j * m + i] += free[j];
+            }
+        }
+        Self { place, free, down, to, between, through }
+    }
+
+    /// Per worst link, the time from `node` to its upstream node without the worst links.
+    fn to(&self, node: NodeId) -> &[f64] {
+        let m = self.free.len();
+        &self.to[node.index() * m..(node.index() + 1) * m]
     }
 }
 
@@ -280,8 +398,18 @@ pub struct Search<'a> {
     hops: Vec<u32>,
     touched: Vec<NodeId>,
     heap: BinaryHeap<Entry>,
-    /// The bound of the destination and mode last served, kept for the next query to them.
+    /// The bound of the destination and mode last served, kept for the next query to them:
+    /// for a car with worst links, over the network without them.
     to_goal: ToGoal,
+    /// The worst links of the loading, if the search was given them ([`Self::over`]), and
+    /// [`Worst::place`] for the query under way: empty but for a car's.
+    worst: Option<&'a Worst>,
+    out: &'a [u32],
+    /// The bound of the query under way ([`Self::aim`]): the worst links it can use, each with
+    /// the least time from its upstream node over it to the destination; and its scratch.
+    aimed: Vec<(u32, f64)>,
+    left: Vec<f64>,
+    done: Vec<bool>,
 }
 
 impl<'a> Search<'a> {
@@ -301,7 +429,19 @@ impl<'a> Search<'a> {
             touched: Vec::new(),
             heap: BinaryHeap::new(),
             to_goal: ToGoal::new(n),
+            worst: None,
+            out: &[],
+            aimed: Vec::new(),
+            left: Vec::new(),
+            done: Vec::new(),
         }
+    }
+
+    /// [`Self::new`], with `worst`, the worst links of `times` ([`Worst::new`] of the same
+    /// network and link times), for the bound on a car's way told a known arrival.
+    #[must_use]
+    pub fn over(network: &'a Network, times: &'a LinkTimes, worst: &'a Worst) -> Self {
+        Self { worst: Some(worst).filter(|w| !w.free.is_empty()), ..Self::new(network, times) }
     }
 
     /// The route of earliest arrival for the query's mode, but for the limit of one label per
@@ -316,14 +456,27 @@ impl<'a> Search<'a> {
     /// In debug builds, if a link time read is below the link's free-flow time.
     pub fn fastest(&mut self, query: &Query) -> Option<Route> {
         assert!(query.mode != Mode::Transit, "transit is not on links: it runs on its timetable");
+        let worst = self.worst.filter(|_| query.mode == Mode::Car);
+        self.out = worst.map_or(&[], |w| &w.place);
         if self.to_goal.goal != Some((query.destination, query.mode)) {
             self.to_goal.start(query.destination, query.mode);
         }
-        if self.to_goal.time(self.network, query.origin).is_infinite() {
+        let from = (query.origin, query.departure.get(), query.reader());
+        let stop = Stop::At(query.destination);
+        if let Some(known) = query.known {
+            self.aim(query, known.get());
+            if self.settle(from, query.mode, stop, known.get()) {
+                let route = self.route_to(query.destination);
+                self.clean();
+                return Some(route);
+            }
+            self.clean();
+        }
+        self.aim(query, f64::INFINITY);
+        if self.rest(query.origin, stop).is_infinite() {
             return None;
         }
-        let from = (query.origin, query.departure.get(), query.reader());
-        let found = self.settle(from, query.mode, Stop::At(query.destination));
+        let found = self.settle(from, query.mode, stop, f64::INFINITY);
         let route = found.then(|| self.route_to(query.destination));
         self.clean();
         route
@@ -349,7 +502,8 @@ impl<'a> Search<'a> {
     ) -> Vec<(NodeId, Duration)> {
         let start = self.times.since_start(departure).get();
         assert!(mode != Mode::Transit, "transit is not on links: it runs on its timetable");
-        self.settle((origin, start, Reader::stranger()), mode, Stop::Beyond(bound.get()));
+        let stop = Stop::Beyond(bound.get());
+        self.settle((origin, start, Reader::stranger()), mode, stop, f64::INFINITY);
         let out = self.within(start, bound.get());
         self.clean();
         out
@@ -379,14 +533,92 @@ impl<'a> Search<'a> {
         self.to_goal.within(self.network, bound.get())
     }
 
-    /// Run the search from `origin` at `start` for `reader` until `stop`. Whether the
-    /// destination was reached (always false for a bound); the labels are left in place for
-    /// [`Self::route_to`] and [`Self::within`].
+    /// Aim the bound on the rest of the way at `query`, told the arrival `known` (infinite:
+    /// told none). Without worst links, and for a bike or a walker, nothing: the bound is the
+    /// free-flow time to the destination.
+    ///
+    /// With worst links the bound from a node is its shortest time to the destination in a
+    /// network of lower times than any the search can read on a label it keeps: every link at
+    /// its free-flow time but the worst links, each at the least time it gives
+    /// ([`LinkTimes::least`]) over the instants a kept label can enter it. No earlier than the
+    /// departure plus the free-flow time from the origin to its upstream node over the whole
+    /// network; no later than `known` less that least time and the bound from its downstream
+    /// node (a label entering later is dropped: its key is after `known`). A worst link no such
+    /// instant is left for is left out. That shortest time, from a node: the least of the time
+    /// to the destination without the worst links and, per worst link, the time to its
+    /// upstream node without them plus its time `over` it to the destination (its least time
+    /// plus the bound from its downstream node). The links are taken in the order of the bound
+    /// from their downstream nodes (Dijkstra over the worst links), so each one's is final
+    /// when its window is set. Being a shortest time, the bound is consistent along every link
+    /// a kept label crosses, which is all the search's argument needs.
+    fn aim(&mut self, query: &Query, known: f64) {
+        self.aimed.clear();
+        let Some(worst) = self.worst.filter(|_| query.mode == Mode::Car) else { return };
+        let (m, start) = (worst.free.len(), query.departure.get());
+        let from = worst.to(query.origin);
+        // From each worst link's downstream node to the destination without the worst links:
+        // the first bound from there. One that leaves no time to get there by `known` is not
+        // sought further: its link is left out below.
+        let cap = (known - start) * (1.0 + 1e-5) + 1e-3;
+        self.left.clear();
+        for &node in &worst.down {
+            self.left.push(self.to_goal.time(self.network, self.out, node, cap));
+        }
+        self.done.clear();
+        self.done.resize(m, false);
+        loop {
+            let open = (0..m).filter(|&i| !self.done[i]);
+            let Some(i) = open.min_by(|&a, &b| self.left[a].total_cmp(&self.left[b])) else {
+                break;
+            };
+            // The bound from its downstream node, as the search reads it; a millionth of a
+            // second given against rounding, here and below. Past `known` for this link, it is
+            // for every link still open: none can be entered.
+            let rest = self.left[i] * (1.0 - 1e-6);
+            if rest.is_infinite() || start + rest > known + 1e-6 {
+                break;
+            }
+            self.done[i] = true;
+            let reach = (0..m).map(|j| from[j] + worst.through[j * m + i]).fold(from[i], f64::min);
+            let (first, mut last) = (start + reach - 1e-6, known - worst.free[i] - rest + 1e-6);
+            // Its least time over the window. A label entering later than `known` less that
+            // time and `rest` is dropped as well, so the window ends there: narrowed, by whole
+            // bins, until it holds. No instant left: no kept label crosses the link.
+            let times = self.times;
+            let bin = |t: f64| times.bin(Duration(t.max(0.0)));
+            let least = loop {
+                if first > last {
+                    break f64::INFINITY;
+                }
+                let least = self.times.least(i, bin(first), bin(last));
+                let ends = known - least - rest + 1e-6;
+                if first <= ends && bin(ends) == bin(last) {
+                    break least;
+                }
+                last = ends;
+            };
+            if least.is_infinite() {
+                continue;
+            }
+            let over = least + self.left[i];
+            #[allow(clippy::cast_possible_truncation, reason = "a place among the worst links")]
+            self.aimed.push((i as u32, over));
+            for j in (0..m).filter(|&j| !self.done[j]) {
+                self.left[j] = self.left[j].min(worst.between[j * m + i] + over);
+            }
+        }
+    }
+
+    /// Run the search from `origin` at `start` for `reader` until `stop`, dropping every label
+    /// whose key (the arrival plus the bound on the rest of the way) is after `latest`: it
+    /// cannot be on a route arriving by then. Whether the destination was reached (always false
+    /// for a bound); the labels are left in place for [`Self::route_to`] and [`Self::within`].
     fn settle(
         &mut self,
         (origin, start, reader): (NodeId, f64, Reader),
         mode: Mode,
         stop: Stop,
+        latest: f64,
     ) -> bool {
         let net = self.network;
         self.label(origin, (start, 0.0, 0), LinkId::NULL, reader);
@@ -416,6 +648,11 @@ impl<'a> Search<'a> {
                 if soonest > self.arrival[next.index()] {
                     continue;
                 }
+                // Nor is one read that, left at its free-flow time, is already too late.
+                let rest = if latest < f64::INFINITY { self.rest(next, stop) } else { 0.0 };
+                if soonest + rest > latest {
+                    continue;
+                }
                 let (exit, onward) = self.times.exit(link, mode, Duration(at), reader);
                 debug_assert!(
                     exit.get() >= soonest,
@@ -427,9 +664,14 @@ impl<'a> Search<'a> {
                 // arrives earlier than before.
                 if self.improves(next, arrive, metres, hops + 1, link) {
                     let earlier = arrive < self.arrival[next.index()];
+                    if earlier && arrive + rest > latest {
+                        continue;
+                    }
                     self.label(next, (arrive, metres, hops + 1), link, onward);
                     if earlier {
-                        let key = arrive + self.rest(next, stop);
+                        let rest =
+                            if latest < f64::INFINITY { rest } else { self.rest(next, stop) };
+                        let key = arrive + rest;
                         self.heap.push(Entry { key, arrival: arrive, node: next.raw() });
                     }
                 }
@@ -439,12 +681,19 @@ impl<'a> Search<'a> {
     }
 
     /// The bound on the rest of the way from `node`: toward a destination, the free-flow time
-    /// to it, shrunk by one part in a million; none for a search stopped beyond a bound.
+    /// to it, or with worst links the bound [`Self::aim`] set, shrunk by one part in a million;
+    /// none for a search stopped beyond a bound.
     fn rest(&mut self, node: NodeId, stop: Stop) -> f64 {
-        match stop {
-            Stop::At(_) => self.to_goal.time(self.network, node) * (1.0 - 1e-6),
-            Stop::Beyond(_) => 0.0,
+        let Stop::At(_) = stop else { return 0.0 };
+        let mut time = f64::INFINITY;
+        if let Some(worst) = self.worst.filter(|_| !self.aimed.is_empty()) {
+            let to = worst.to(node);
+            for &(i, over) in &self.aimed {
+                time = time.min(to[i as usize] + over);
+            }
         }
+        // The way without worst links counts only where it is the shorter.
+        time.min(self.to_goal.time(self.network, self.out, node, time)) * (1.0 - 1e-6)
     }
 
     /// Every labelled node whose label is at most `bound` seconds after `start`, with its label,
@@ -522,7 +771,8 @@ impl<'a> Search<'a> {
     }
 }
 
-/// [`Search::fastest`] for every query, in parallel (rayon), one search per thread. Result `i`
+/// [`Search::fastest`] for every query, in parallel (rayon), one search per thread, each over
+/// the worst links of `times` ([`Search::over`], [`Worst::new`] made once for all). Result `i`
 /// answers query `i`, and each answer depends on nothing but its query: the vector is the same,
 /// bit for bit, for any number of threads.
 ///
@@ -537,6 +787,7 @@ pub fn fastest_many(network: &Network, times: &LinkTimes, queries: &[Query]) -> 
     order.sort_unstable_by_key(|&i| (queries[i].mode.as_u8(), queries[i].destination, i));
     // One search per thread of the pool, made when the thread first answers a query. A lone
     // query is answered on the calling thread, which need not be of the pool: it takes the first.
+    let worst = Worst::new(network, times);
     let searches: Vec<Mutex<Option<Search>>> =
         (0..rayon::current_num_threads()).map(|_| Mutex::new(None)).collect();
     let answered: Vec<Option<Route>> = order
@@ -544,7 +795,7 @@ pub fn fastest_many(network: &Network, times: &LinkTimes, queries: &[Query]) -> 
         .map(|&i| {
             let thread = rayon::current_thread_index().unwrap_or(0);
             let mut search = searches[thread].lock().expect("no search panicked before");
-            search.get_or_insert_with(|| Search::new(network, times)).fastest(&queries[i])
+            search.get_or_insert_with(|| Search::over(network, times, &worst)).fastest(&queries[i])
         })
         .collect();
     let mut out = vec![None; queries.len()];
