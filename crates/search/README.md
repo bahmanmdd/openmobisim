@@ -174,7 +174,7 @@ which CI runs too). By hand (`tests/told_search_finds_the_fastest_route_by_hand.
 told a slower route's arrival, first to its destination, finds the fastest route, at several
 settings and untold too: over a worst link whose downstream end is 288 s from the destination,
 more than half the 360 s the known arrival leaves (416.8 s against 460 s); round a worst link
-whose floor is 252 s in every bin, by a way 144 s long whose last node but one is 133.2 s from
+whose floor is 252 s in every bin, by a way 144 s long whose first link ends 133.2 s from
 the destination (258.4 s against 392 s over the link and 280 s direct); over a worst link whose
 floor falls from 232 s in the window's first bin to the free-flow 72 s in a later one (372 s
 against 424 s); over three worst links in a row (200.8 s against 352 s); and a bike by a cycle
