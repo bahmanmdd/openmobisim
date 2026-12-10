@@ -174,7 +174,7 @@ what the run found and did.
   reads them), `boarding_slack`,
   `max_rides`, `nearby_stops`, `max_car_routes`, `max_car_routes_per` (`"traveller"` or
   `"pair"`), `max_transit_journeys`, `choice` (`"logit"` or `"deterministic"`), `nest_scale`,
-  `step_exponent`, `iteration_cap`, `iteration_floor`, `link_bin`, `seed`. Then a comment and one table per class
+  `step_exponent`, `iteration_cap`, `iteration_floor`, `link_bin`, `seed`, `bound_links`, `bound_bin`. Then a comment and one table per class
   in class id order (neither without a class), `[parameters.coefficients."<class id>"]`, a key per column of the choice
   row (`openmobisim_loop::parameters::COLUMNS`). `osm_class_defaults` is never written: its one
   value is the OSM reader's one table (`crates/io-osm/README.md`).

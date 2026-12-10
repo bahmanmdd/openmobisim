@@ -106,6 +106,8 @@ lane`). A key or table under `[parameters]` that is not in this table is refused
 | `iteration_floor` | integer | iterations | the run |
 | `link_bin` | integer | s | the run |
 | `seed` | integer, 0 to 2⁶³ − 1 | none | the run |
+| `bound_links` | integer | links | the run |
+| `bound_bin` | integer | s | the run |
 | `coefficients` | one table per class | see below | the run |
 
 The parameter `osm_class_defaults` is never written and is not a key: its one value is the OpenStreetMap reader's own

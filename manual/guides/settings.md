@@ -70,7 +70,7 @@ A file's path is read relative to the folder of the settings file.
 
 ## Changing a parameter
 
-% src: crates/binding/README.md (`run_file`); PARAMETERS.md (`iteration_cap`); run by the writer
+% src: crates/binding/README.md (`run_file`); PARAMETERS.md (`iteration_cap`, `bound_links`, `bound_bin`); run by the writer
 
 A parameter is changed by writing it under `[parameters]`. Adding these two lines to the file above, before
 `[network]`, caps the run at 5 iterations:
@@ -101,6 +101,17 @@ changed with them. The last row of each run's iterations table reads:
 
 A run stopped this early is far from settled: 12.5 % of the travellers would still change, and 794 travellers do not
 reach their door within the window. What these columns measure is in [The iteration](../concepts/iteration.md).
+
+Two parameters change the run time and nothing else: `bound_links` and `bound_bin`, which tune the car search
+([Run time](speed.md#the-car-searchs-bound)). Under `[parameters]`, for instance
+
+```toml
+[parameters]
+bound_links = 0
+```
+
+gives the same trips, links and routes tables, and the same iterations table but for the seconds of its stages; the
+record writes the values used.
 
 ## The rules
 

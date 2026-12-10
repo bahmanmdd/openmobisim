@@ -57,7 +57,7 @@
 //! car told a known arrival, its bound from a node is the shortest time to the destination in
 //! a network where every link takes its free-flow time but the worst links, each the least
 //! time it gives ([`LinkTimes::least`]) over the instants at which a label the search keeps can
-//! enter it ([`Search::aim`]). Such a bound is a shortest time over times never above those the
+//! enter it (`Search::aim`). Such a bound is a shortest time over times never above those the
 //! search reads on a label it keeps, so the key does not fall along any link such a label
 //! crosses, and every node the search settles carries the label plain Dijkstra gives it: the
 //! route is the same, link for link (the argument of the goal-directed order, above, with this
@@ -146,7 +146,7 @@ pub struct Query {
     /// An arrival at the destination known to be possible, in seconds since the window's
     /// start: that of a route the traveller holds, walked on these link times. The search then
     /// drops every label that cannot arrive by it, and its bound on the rest of the way counts
-    /// the worst links at their least time up to it ([`Search::aim`]). It changes no answer: a
+    /// the worst links at their least time up to it (`Search::aim`). It changes no answer: a
     /// search that finds no route by it is run again without it.
     pub known: Option<Duration>,
 }
@@ -300,7 +300,7 @@ impl ToGoal {
 
 /// What the bound on the rest of a car's way knows of the last loading: its worst links
 /// ([`LinkTimes::worst`], `m` of them) and the free-flow times around them. Made once per
-/// loading and read by every thread. See [`Search::aim`] for the bound.
+/// loading and read by every thread. See `Search::aim` for the bound.
 #[derive(Clone, Debug)]
 pub struct Worst {
     /// Per link of the network, its place among the worst links, `u32::MAX` for none.

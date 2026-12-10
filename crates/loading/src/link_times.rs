@@ -60,10 +60,18 @@
 //! - a car the traveller delayed without taking its place meets it again by another way: the
 //!   record has that car ahead of the traveller, though in truth it is behind.
 //!
+//! # The worst links and their floors
+//!
+//! For the bound of the car search, [`LinkTimes::with_worst`] keeps the links with the most car
+//! delay ([`LinkTimes::worst`]) and, per bin of entry instants, a time no car entering such a
+//! link in that bin can beat, whoever reads ([`LinkTimes::least`]; the argument is where the
+//! floors are made). What the reading gives does not change.
+//!
 //! **Cost:** 32 bytes per car crossing here (entry, exit, trip, and the same crossing again
 //! by trip) and 20 in the table it is built from, 8 per link per mode and 8 per link for the
-//! headway. A read is one binary search over the link's crossings and one over the
-//! traveller's own; rule 3 walks the cars between the traveller's own car and its new place.
+//! headway, and 8 per bin of a worst link. A read is one binary search over the link's
+//! crossings and one over the traveller's own; rule 3 walks the cars between the traveller's
+//! own car and its new place.
 
 use openmobisim_graph::network::Network;
 use openmobisim_types::ids::{EntityId, LinkId, TripId};
