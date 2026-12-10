@@ -121,6 +121,27 @@ in the table of the five cases. The search and the measure take less time with m
 same time at every count. From 8 to 12 threads little changes on this machine, whose 12 cores are 8 fast and 4 slower
 ones.
 
+## The car search's bound
+
+% src: crates/loop/README.md ("Search"); crates/search/README.md ("Meanings and assumptions"); PARAMETERS.md
+% (`bound_links`, `bound_bin`)
+
+On a congested network the car searches of the later iterations take much of a run's time. Each search is guided by a
+bound on the rest of the traveller's way that knows the links of the last loading with the most car delay: `bound_links`
+of them (30 by default), each with the least time a car could take on it, kept in time bins of `bound_bin` seconds
+(20 by default) ([Routes and route sets](../concepts/search.md#the-fastest-route)). More links let the search look at
+fewer streets, but each costs it some work at every street it looks at; a narrower bin gives a closer bound and costs
+the search more bins to read. Measured on one laptop (medians of three runs): on Delft's published case at 1.75 times
+its trips, run to the stopping rule (22 iterations), the car search took 0.54 s per iteration at the defaults against
+1.06 s with release 0.2.1's free-flow bound, and the run 21 s against 32 s; on Amsterdam's published case (9
+iterations) 1.45 s against 2.32 s, and the run 54 s against 61 s, the first iteration, which searches bikes, walkers
+and public transport as well, unchanged. 10 links did as well as 30 on Delft's published case and far less well at
+1.75 times its trips, 100 links less well in every case; bins of 5 and 60 s did as well as 20 s. Each link the bound knows also costs, once per iteration, one search over the whole
+network and 8 bytes of memory per node, and one step of the bound grows with the cube of their number. Neither
+setting changes a result: at any setting a run writes the same trips, links and routes tables, so both can be tried on
+a short trial run (`iteration_cap` set to 3, say) by comparing `search_s` in the iterations table. `bound_links = 0`
+leaves the search the free-flow bound.
+
 ## For bikes
 
 % src: crates/loop/README.md ("Search": bikes, walkers and transit at iteration 0 only); crates/search/README.md

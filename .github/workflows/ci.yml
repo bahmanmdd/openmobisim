@@ -39,6 +39,8 @@ jobs:
         run: node --version && node crates/map/tests/page_delay_band.mjs
       - name: Convergence tier (release; tests 4 and 6 at a large population to a fixed count)
         run: cargo test --release -p openmobisim-loop --test braess --test sioux_falls -- --ignored
+      - name: The car search's bound on two congested grids at full size (release; 1 500 queries and 20 000 walks per grid)
+        run: cargo test --release -p openmobisim-search --test plain_dijkstra_on_congested_grids --test no_reading_below_its_floor
       - name: Car against bike behind a bottleneck, one run; two car routes, one behind a bottleneck, one run; Braess's 19-minute case and Nguyen-Dupuis's steady hour over 5 seeds; Nguyen-Dupuis's queued links over 20 seeds (release only)
         run: >-
           cargo test --release -p openmobisim-loop --test bottleneck_mode_choice --test bottleneck_route_choice --test braess --test nguyen_dupuis -- --ignored --exact

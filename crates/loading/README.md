@@ -33,6 +33,14 @@ reading; `LinkBins::crossings()` hands them out, per link in the order the cars 
 a route walked link by link; `since_start(second)` places a second of the clock on the
 reading's clock, seconds since the window's start.
 
+`LinkTimes::new(...).with_worst(count, bin)` is the same reading, knowing besides its worst
+links, for the bound of the car search (`openmobisim-search`): `worst()` lists them, at most
+`count`, most delayed first; `bin(t)` is the bin of `bin` seconds an instant is in;
+`least(k, first, last)` is a time no car, whoever reads, takes less than to cross worst link `k`
+entering it in any of the bins `first` to `last`. With `count` 0 there are none. What the
+reading gives (`exit`, `time`, `route_time`) does not change. It costs 8 bytes per bin up to the
+last delayed car of each worst link.
+
 ## Units
 Seconds and metres; vehicles per second inside (the capacity's headway is 1 / capacity).
 Instants are `f64` seconds since the window's start (a `Duration`), never rounded: departures,
@@ -64,6 +72,20 @@ entries, exits and arrivals alike. Bins are steps of the window (`StepIndex`).
   instant. Free flow before the first car and on a link no car entered. Nothing is
   interpolated and no bin is read. A traveller walking its own route from its own departure
   reads the time it took, to the bit.
+- The worst links and their least times. A link's car delay is the sum, over the cars that
+  crossed it, of their time above its free-flow time. The worst links are the `count` links of
+  most delay, at equal delay the lower id first; none with one second of delay or less in all
+  (so each had two cars at least), and none that a car crossed twice (the argument below takes
+  the traveller's own car to be on the link once). Per bin of entry instants, a link's floor:
+  a traveller entering after recorded cars `0` to `k` and not after car `k + 1` leaves no
+  sooner than car `k − 1` was recorded to, whoever it is (car `k` may be its own, rule 3, or
+  the one whose place it took, rule 4, and rule 3's replay moves no car's exit before the
+  recorded exit of the car ahead of it). So the time it takes entering at `t` is at least
+  `max(τ, x[k − 1] − t)`, which falls with `t`: over the part of a bin between the entries of
+  cars `k` and `k + 1` it is least at that part's end, and a bin's floor is the least of its
+  parts'. Before the second car's entry and after the exit of the last car but one, the floor
+  is the free-flow time. `least` is the least floor of its bins, never below the free-flow
+  time.
 - The reading's limits, on a route the traveller did not take. The reading holds every other car
   as the loading recorded it. When the traveller's car is moved to another route, the cars
   behind its own car on the route it left move up, and the cars behind it on its new route move
@@ -93,7 +115,8 @@ A bike and a walker ride or walk each link of their route in its length over the
 (the graph's `bike_speed` and `walk_speed`), entering the next link when they leave one. They
 interact with nothing: their times and counts are the same, to the bit, with or without cars on
 their links. A bike rides 1 500 m at 15 km/h in 360 s, on a street or a cycle path; the table
-counts it at entry on every link of its route.
+counts it at entry on every link of its route. The worst links are chosen by car delay alone and
+their floors are car times: a bike's crossing adds to neither.
 
 ## Tests
 `cargo test -p openmobisim-loading`. Each expected value comes from outside the crate: Vickrey's
@@ -116,6 +139,13 @@ limits can apply at that very point, where a car queued behind the traveller's o
 approach it left moves up, enters the link at that instant with a lower trip and is ahead of
 it; and the first two ways of the limits by hand); test 9 by hand (360 s, 750 s, a three-link
 sum, unchanged by 1 000 queued cars); conservation on a 20 × 20 grid; determinism over two
-runs and a shuffled input (nothing runs in parallel). The run time on
+runs and a shuffled input (nothing runs in parallel). The worst links by hand
+(`tests/worst_links.rs`): three links holding 10, 60 and 30 s of car delay (2, 4 and 3 cars at
+once on a 10 s headway) come as the second, the third, the first, and at most two as the second
+and the third; a link holding 85.6 s, crossed twice by one car, is left out for one holding
+10 s. The floors are tested where they are read,
+in `openmobisim-search` (`tests/no_reading_below_its_floor.rs`): on two congested 30 × 30 grids,
+no reading of a route walked by its own traveller, by another or by a stranger is below the floor
+of the bin it enters in, at 30, 100 and every delayed link, in bins of 5, 20, 60 and 300 s. The run time on
 the 100 × 100 grid is reported by hand: `cargo test --release -p openmobisim-loading --test
 run_time -- --ignored --nocapture`.

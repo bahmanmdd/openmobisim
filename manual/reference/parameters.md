@@ -2,7 +2,7 @@
 
 % src: PARAMETERS.md (every row, in its order); crates/binding/README.md ("Keywords"); the defaults read from the record of a run of the case dotnet with no parameter given
 
-Every parameter of openmobisim is a row of the table below: there are nineteen, and a parameter that is not in the
+Every parameter of openmobisim is a row of the table below: there are twenty-two, and a parameter that is not in the
 table does not exist. Each has a unit, a default and the source of that default. A parameter is given as a keyword in
 Python or as a key of the settings file `run.toml` ([Where each parameter is given](#where-each-parameter-is-given)),
 except `osm_class_defaults`, whose table is fixed and takes no other value; and every run writes the value it used into
@@ -31,10 +31,13 @@ its record, except the fixed road-class table (and, in a run without transit, th
 | `iteration_floor` | iterations | 0 | The iterations before which the stopping rule is not read. A floor equal to the cap runs a fixed number of iterations. | a choice of this software |
 | `link_bin` | s | 300 | The length of the time bin in which the traffic of each link is reported. The window is a whole number of bins. | a choice of this software |
 | `seed` | none | 0 | The seed of every random draw of the run, a whole number from 0 to 2⁶³ − 1. The same inputs, settings and seed give the same results. | a choice of this software |
+| `bound_links` | links | 30 | How many links the car route search knows the delay of, to find a route sooner: the links of the last loading with the most car delay ([Routes and route sets](../concepts/search.md#the-fastest-route)). More links let the search look at fewer streets but cost it work at each street it looks at; each link also costs, once per iteration, one search over the network and 8 bytes of memory per node, and one step grows with the cube of their number. 0 leaves the search its plain estimate, the free-flow time. It changes the run time, never a result. | a choice of this software, trading fewer streets looked at against the estimate's own work ([Run time](../guides/speed.md#the-car-searchs-bound)) |
+| `bound_bin` | s | 20 | The width of the time bins in which the search keeps the least time each of those links gave: a narrower bin gives the search a closer estimate and costs it more bins to read. A whole number of seconds, at least 1. It changes the run time, never a result. | a choice of this software, trading a closer estimate against more bins to read |
 | `osm_class_defaults` | km/h, lanes per direction, vehicles per hour per lane | the table [below](#the-road-classes-of-an-openstreetmap-network) | For a network read from OpenStreetMap: by road class, the free-flow speed of cars and the lanes per direction where no tag gives them, and the capacity of one lane. The table is fixed. | the sources [below](#the-road-classes-of-an-openstreetmap-network) |
 
 **For bikes.** `bike_speed` is the one parameter of the bike network: bikes ride at it on every bike link and meet no
-congestion. The coefficients `bike_ride_min` and `is_bike` weigh the bike in the choice.
+congestion. The coefficients `bike_ride_min` and `is_bike` weigh the bike in the choice. `bound_links` and `bound_bin`
+concern cars alone.
 
 ## The sixteen coefficients
 
@@ -120,4 +123,4 @@ A parameter is a keyword of the entry point whose module reads it, or a key of `
 | `Network.from_osm` alone | `osm_class_defaults` |
 | `Transit.from_gtfs` | `transfer_walk_max` |
 | `Demand.from_table` | `stop_walk_max` |
-| `run` | `boarding_slack`, `max_rides`, `nearby_stops`, `max_car_routes`, `max_car_routes_per`, `max_transit_journeys`, `choice`, `coefficients`, `nest_scale`, `step_exponent`, `iteration_cap`, `iteration_floor`, `link_bin`, `seed` |
+| `run` | `boarding_slack`, `max_rides`, `nearby_stops`, `max_car_routes`, `max_car_routes_per`, `max_transit_journeys`, `choice`, `coefficients`, `nest_scale`, `step_exponent`, `iteration_cap`, `iteration_floor`, `link_bin`, `seed`, `bound_links`, `bound_bin` |

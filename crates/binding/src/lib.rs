@@ -733,6 +733,8 @@ fn parameters(given: &Given<'_>, demand: &RustDemand) -> PyResult<Parameters> {
         max_car_routes: given.get("max_car_routes", d.max_car_routes)?,
         max_car_routes_per,
         max_transit_journeys: given.get("max_transit_journeys", d.max_transit_journeys)?,
+        bound_links: given.get("bound_links", d.bound_links)?,
+        bound_bin: given.get("bound_bin", d.bound_bin)?,
         choice,
         nest_scale: given.get("nest_scale", d.nest_scale)?,
         step_exponent: given.get("step_exponent", d.step_exponent)?,

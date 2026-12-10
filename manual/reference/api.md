@@ -241,6 +241,8 @@ The parameters `run` reads, each a keyword:
 | `iteration_floor` | `int` | iterations |
 | `link_bin` | `int` | s |
 | `seed` | `int` from 0 to 2⁶³ − 1 | none |
+| `bound_links` | `int` | links |
+| `bound_bin` | `int` | s |
 
 **Returns** a [`Run`](#run-the-result).
 
@@ -250,7 +252,7 @@ The parameters `run` reads, each a keyword:
 | A demand built on another network or on another transit than the ones given | `ValueError` |
 | An empty or reversed window: `ValueError`. A second below 0 or above 2³² − 1: `OverflowError`. A window past 24 h is accepted, up to an end that, moved up to a whole number of `link_bin`, stays below 2³² − 1 s; beyond that: `ValueError`. | `ValueError` or `OverflowError`, as said |
 | `choice` or `max_car_routes_per` that is not one of its two names; a class without coefficients; a coefficient row for no class; a nest scale outside (0, 1]; a seed outside 0 to 2⁶³ − 1 | `ValueError` naming it |
-| `link_bin`, `iteration_cap`, `max_rides`, `nearby_stops`, `max_car_routes` or `max_transit_journeys` zero | `ValueError` |
+| `link_bin`, `iteration_cap`, `max_rides`, `nearby_stops`, `max_car_routes`, `max_transit_journeys` or `bound_bin` zero | `ValueError` |
 | With a timetable, a class whose coefficient of a transit time or of the transfers is negative or not finite | `ValueError` |
 | An `out` in which one of the five output names is one of the run's input files (canonical paths compared) | `ValueError` naming the file, before the run starts; the input is left as it is |
 

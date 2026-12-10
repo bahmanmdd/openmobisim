@@ -60,7 +60,7 @@ DEFAULTS = {
     "transfer_walk_max": 400.0, "boarding_slack": 60, "max_rides": 4, "nearby_stops": 3,
     "max_car_routes": 6, "max_car_routes_per": "traveller", "max_transit_journeys": 10,
     "choice": "logit", "nest_scale": 0.5, "step_exponent": 0.75, "iteration_cap": 50,
-    "iteration_floor": 0, "link_bin": 300, "seed": 0,
+    "iteration_floor": 0, "link_bin": 300, "seed": 0, "bound_links": 30, "bound_bin": 20,
 }
 DEFAULT_COEFFICIENTS = [0.1, 0.1, 0.165, 0.1, 0.165, 0.165, 0.145, 0.145, 0.165, 0.5, 0.6, -1.0,
                         0.0, 0.0, 0.5, 0.25]
@@ -73,7 +73,7 @@ RUN_KW = {
     "boarding_slack": 45, "max_rides": 3, "nearby_stops": 2, "max_car_routes": 5,
     "max_car_routes_per": "pair", "max_transit_journeys": 8, "choice": "logit",
     "nest_scale": 0.6, "step_exponent": 0.9, "iteration_cap": 4, "iteration_floor": 2,
-    "link_bin": 600, "seed": 11,
+    "link_bin": 600, "seed": 11, "bound_links": 7, "bound_bin": 45,
     "coefficients": {
         "peak": [0.12, 0.1, 0.2, 0.1, 0.2, 0.2, 0.15, 0.15, 0.2, 0.4, 0.5, -1.0, 0.0, 0.1 + 0.2,
                  0.5, 0.25],
@@ -195,7 +195,7 @@ def test_a_run_rebuilt_from_its_record_alone_gives_the_same_files(tmp_path):
     run_kw = {k: p[k] for k in ("boarding_slack", "max_rides", "nearby_stops", "max_car_routes",
                                 "max_car_routes_per", "max_transit_journeys", "choice",
                                 "nest_scale", "step_exponent", "iteration_cap", "iteration_floor",
-                                "link_bin", "seed")}
+                                "link_bin", "seed", "bound_links", "bound_bin")}
     run_kw["coefficients"] = {c: [row[k] for k in COLUMNS] for c, row in p["coefficients"].items()}
     again = run_case(tmp_path / "again", gtfs, network_kw,
                      {"transfer_walk_max": p["transfer_walk_max"]},

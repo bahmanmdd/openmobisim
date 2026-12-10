@@ -39,7 +39,7 @@ VALUES = {
     "max_car_routes_per": "pair", "max_transit_journeys": 7,
     "choice": "deterministic",
     "coefficients": {"all": TIME_ONLY}, "nest_scale": 0.7, "step_exponent": 0.9, "iteration_cap": 2,
-    "iteration_floor": 1, "link_bin": 600, "seed": 7,
+    "iteration_floor": 1, "link_bin": 600, "seed": 7, "bound_links": 5, "bound_bin": 60,
 }
 NODES = {"node_id": ["a", "b"], "x_m": [0.0, 1_500.0], "y_m": [0.0, 0.0]}
 LINKS = {

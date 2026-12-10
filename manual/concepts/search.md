@@ -46,7 +46,7 @@ an alternative is the sum of its legs, door to door.
 
 ## The fastest route
 
-% src: crates/search/README.md ("Inputs", "Outputs", "Meanings and assumptions")
+% src: crates/search/README.md ("Inputs", "Outputs", "Meanings and assumptions"); crates/loop/README.md ("Search"); PARAMETERS.md (bound_links, bound_bin)
 
 A **route** from an origin node to a destination node is a chain of links, each allowed to the mode, the downstream
 node of one being the upstream node of the next. The search finds the **fastest** route for a traveller who sets out
@@ -80,6 +80,17 @@ of the loading are first-in-first-out by construction. The search is directed to
 (Hart, Nilsson and Raphael 1968): it adds to each label a lower bound on the rest of the way, the mode's free-flow
 time from the node to the destination. The bound is valid because no link time is below free flow; it changes how
 much of the network is explored, never the route found.
+
+**A closer bound for cars in queues.** Where cars queue, the free-flow time is far below the time the rest of the way
+takes, and the search looks at many links that only seem promising. Two things narrow it. A car's search is told the
+arrival of the fastest car route the traveller already holds, at the link times of the last loading, and leaves aside
+every link from which the destination cannot be reached by then. And the bound knows the links of the last loading
+with the most car delay, `bound_links` of them (30 by default): it counts each at the least time a car entering it
+could take over the instants the traveller could enter it, those least times kept per bin of `bound_bin` seconds
+(20 by default), and every other link at its free-flow time. This bound still never overestimates the rest of a route
+that can still arrive by then, so the route found is the same, link for link, at any setting: the two parameters
+change how long the search takes, never what it finds. At `bound_links = 0` the bound is the free-flow time.
+[Run time](../guides/speed.md#the-car-searchs-bound) says when to change them.
 
 **Ties.** Two routes that reach a node at exactly the same instant are decided by the shorter in metres, then the
 fewer links, then the lower number of the link arriving at the node. Of several routes of exactly equal time, the
@@ -288,7 +299,8 @@ The run took about 4 s on a laptop ([Run time](../guides/speed.md)).
   one-way cycle path is ridden one way only. Its travel time is the route's length over `bike_speed`, from any
   departure. A street with a car queue costs a bike nothing more.
 - A bike route is found once, at iteration 0, and the set of a traveller holds one bike route. Its path size is 1.
-- The limit `max_car_routes` does not concern bikes.
+- The limit `max_car_routes` does not concern bikes, nor do `bound_links` and `bound_bin`: a bike meets no queue, and
+  its bound, the free-flow time, is already its exact time.
 - The bike routes of the simulator are tested against the shortest paths by length of another tool, networkx, on a
   grid, and on 1 000 node pairs of the Delft network (tests 9 and 10 of [Validation](validation.md)).
 

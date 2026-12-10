@@ -256,6 +256,8 @@ fn refusals_name_what_they_refuse() {
     assert_eq!(run(&net, &dem, None, WINDOW, &bad).err(), Some(RunError::MaxCarRoutesZero));
     let bad = Parameters { max_transit_journeys: 0, ..p.clone() };
     assert_eq!(run(&net, &dem, None, WINDOW, &bad).err(), Some(RunError::MaxTransitJourneysZero));
+    let bad = Parameters { bound_bin: 0, ..p.clone() };
+    assert_eq!(run(&net, &dem, None, WINDOW, &bad).err(), Some(RunError::BoundBinZero));
     let bad = Parameters { coefficients: vec![], ..p.clone() };
     assert_eq!(
         run(&net, &dem, None, WINDOW, &bad).err(),

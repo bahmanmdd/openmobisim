@@ -58,6 +58,8 @@ pub enum RunError {
     MaxCarRoutesZero,
     /// `max_transit_journeys` is zero.
     MaxTransitJourneysZero,
+    /// `bound_bin` is zero.
+    BoundBinZero,
     /// Under the logit, `step_exponent` is not a positive finite number: `1 / (k + 1)^a` is then
     /// no step of the averaging (it never falls, or it is not a number, or it is 0 from the first
     /// iteration on).
@@ -94,6 +96,7 @@ impl fmt::Display for RunError {
             Self::NearbyStopsZero => write!(f, "nearby_stops is zero"),
             Self::MaxCarRoutesZero => write!(f, "max_car_routes is zero"),
             Self::MaxTransitJourneysZero => write!(f, "max_transit_journeys is zero"),
+            Self::BoundBinZero => write!(f, "bound_bin is zero"),
             Self::StepExponent(a) => {
                 write!(f, "step_exponent {a} is not a positive finite number")
             }
@@ -200,6 +203,7 @@ fn none_zero(parameters: &Parameters) -> Result<(), RunError> {
         (p.nearby_stops == 0, RunError::NearbyStopsZero),
         (p.max_car_routes == 0, RunError::MaxCarRoutesZero),
         (p.max_transit_journeys == 0, RunError::MaxTransitJourneysZero),
+        (p.bound_bin == 0, RunError::BoundBinZero),
     ];
     zero.into_iter().find(|(is, _)| *is).map_or(Ok(()), |(_, refused)| Err(refused))
 }
@@ -370,7 +374,11 @@ pub fn run(
     let mut given_up: Vec<Vec<Alternative>> = vec![Vec::new(); n];
     let mut chosen: Vec<Option<u32>> = vec![None; n];
     let mut loading = point_queue::load(network, &[], ctx.window)?;
-    let mut times = LinkTimes::new(network, &loading.links);
+    // The reading of a loading, with its worst links for the bound of the car search.
+    let read = |links: &LinkBins| {
+        LinkTimes::new(network, links).with_worst(parameters.bound_links, parameters.bound_bin)
+    };
+    let mut times = read(&loading.links);
     let mut iterations = Vec::new();
     let mut stopped_by_rule = false;
     let mut realised = None;
@@ -382,7 +390,7 @@ pub fn run(
         let t2 = Instant::now();
         loading = load(&ctx, &sets, &chosen)?;
         let t3 = Instant::now();
-        times = LinkTimes::new(network, &loading.links);
+        times = read(&loading.links);
         measure(&ctx, &times, &mut sets);
         let outcome = realise(&ctx, &loading, &sets, &chosen);
         let t4 = Instant::now();

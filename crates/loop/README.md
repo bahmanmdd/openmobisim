@@ -12,7 +12,8 @@ pure Rust, not the platform's), nothing else.
   defaulted; a whole number of link bins long (else its end is moved up to one, below).
 - `Parameters` (defaults and their sources in `PARAMETERS.md`): `link_bin` (s), `iteration_cap`,
   `iteration_floor`, `seed`, `boarding_slack` (s), `max_rides`, `nearby_stops`, `max_car_routes`,
-  `max_car_routes_per` (traveller or pair), `max_transit_journeys`, `choice`
+  `max_car_routes_per` (traveller or pair), `max_transit_journeys`, `bound_links`, `bound_bin`
+  (s), `choice`
   (deterministic or logit), `nest_scale`, `step_exponent`, and per user class the sixteen coefficients of the
   choice row (below).
 
@@ -60,7 +61,14 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   `crates/choice/README.md`).
 - **Search:** cars every iteration (`fastest_many` on the last loading's reading, free flow at
   iteration 0); bikes, walkers and transit at iteration 0 only, since their costs never change
-  in release 0.2, a property, not an option. A route not yet in the set is added (a car route
+  in release 0.2, a property, not an option. A car's search is told a known arrival: that of the
+  fastest car route its set holds, at the time the last measure gave it on this reading, less
+  the walk from the destination node to the door, a millionth of a second added against rounding
+  (none for a set without a car route). The
+  reading knows its `bound_links` links of most car delay and their least times per bin of
+  `bound_bin` seconds (`LinkTimes::with_worst`), which the car search's bound counts
+  (`crates/search/README.md`). Neither changes a route, only how much the search explores:
+  at `bound_links = 0` the bound is the free-flow time, the known arrival kept. A route not yet in the set is added (a car route
   under `max_car_routes`, below); it is *found* when
   its cost without the path-size term (the sum with that column left out) is more than 3 % below
   that of every alternative of its mode in the set (the first alternative of a mode counts as
@@ -270,7 +278,7 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
 
 ## Errors
 `run` refuses with a `RunError` only what no run can be made of: `link_bin`, `iteration_cap`,
-`max_rides`, `nearby_stops`, `max_car_routes` or `max_transit_journeys` zero; coefficient rows not one per class; an empty window or one
+`max_rides`, `nearby_stops`, `max_car_routes`, `max_transit_journeys` or `bound_bin` zero; coefficient rows not one per class; an empty window or one
 running past the clock; with a timetable, a class whose coefficient of a transit time or of the
 transfers is negative or not finite; the choice model's and the loading's refusals.
 
@@ -295,12 +303,15 @@ A bike alternative is a route on the links a bike may use at the bike's speed, i
 and the same rows as the car's and transit's, its nest its mode; it is loaded as a vehicle that
 interacts with nothing and is counted per bin; its gaps are walked. A bike rides 1 500 m in
 360 s through the loop, 405 s with 30 m gaps at each end (22.5 s walked, the ride from then
-on).
+on). A bike's search, at iteration 0 on an empty set, is told no known arrival, and its bound
+counts no worst link: `bound_links` and `bound_bin` concern cars alone.
 
 ## Tests
-`cargo test -p openmobisim-loop`. Each expected value comes from outside the crate, but for one
-identity between a run's outputs, not a hand value: the reported gap against its definition
-applied to the reported sets and costs (`tests/two_routes.rs`). Test 3,
+`cargo test -p openmobisim-loop`. Each expected value comes from outside the crate, but for two
+comparisons between a run's outputs, not hand values: the reported gap against its definition
+applied to the reported sets and costs, and the tables at other settings of the car search's
+bound against those at the defaults, under settings that by the search's argument change nothing
+(both `tests/two_routes.rs`). Test 3,
 two routes with a bottleneck against Vickrey's closed form (`t* = 345.6 s`, mean 452.5 s, the
 split `c1 / q = 2/3` after `t*`, equal times at `t2`); test 4, Braess with capacities against
 the capacity-constrained steady state by hand (Cominetti, Correa and Olver 2022: 19 min in
@@ -335,7 +346,14 @@ routes of equal length whose tie the departure second breaks, where every car dr
 first route at a limit of 1 per pair), the
 journeys kept by `max_transit_journeys` (two and three journeys, the cheapest found last), an empty route, an unfinished walker, the boarding slack and the most
 rides, the search weighing a journey's first wait and its waits at transfers each by its own
-coefficient (`tests/cheapest_journey.rs`), the refusals and the window's repairs, the stopping rule on hand-made rows; the choice row of each mode by hand
+coefficient (`tests/cheapest_journey.rs`), the refusals and the window's repairs, the stopping rule on hand-made rows;
+the car search's bound changes no table, a property (`tests/two_routes.rs`: test 3's case under
+the logit for 8 iterations at the defaults, at `bound_links` 0 and at one link in bins of 1 and
+3 600 s, every table, set and choice written out the same, but the stages' wall-clock seconds);
+the arrival a car's search is told, by hand (the unit test of `set_out_and_told`: leaving the
+door at 100 s with walks of 20 s to the origin node and 30 s from the destination node, and car
+routes of 900 s and 700 s door to door held, the search sets out at 120 s and is told 770 s and a
+millionth; nothing for a set without a car route); the choice row of each mode by hand
 (`tests/choice_row.rs`: a car and a bike with gap walks, a walk, a journey with one transfer,
 every part in minutes; the path size of two overlapping car routes, 0 for bike and walk
 routes; a transit row with a car leg before its journey, or a journey without a ride, refused,
