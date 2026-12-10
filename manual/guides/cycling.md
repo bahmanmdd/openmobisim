@@ -127,16 +127,16 @@ for row in per_link.sort_by([("bikes_sum", "descending")]).slice(0, 5).to_pylist
 ```
 
 ```text
-4357 trips by bike, 11.6 % of all; 12.84 min door to door on average
-12586 km cycled on the links
-bike:7537162:00003146      unclassified    475 m   440 cyclists
-bike:7537159:00003248      unclassified     26 m   342 cyclists
+4356 trips by bike, 11.6 % of all; 12.84 min door to door on average
+12581 km cycled on the links
+bike:7537162:00003146      unclassified    475 m   436 cyclists
+bike:7537159:00003248      unclassified     26 m   339 cyclists
 bike:125410977:00016628    cycleway         17 m   324 cyclists
-bike:7537159:00018963      unclassified     81 m   321 cyclists
-bike:7537160:00003352      unclassified    322 m   317 cyclists
+bike:7537159:00018963      unclassified     81 m   318 cyclists
+bike:7537160:00003352      unclassified    322 m   315 cyclists
 ```
 
-The busiest bike link carries 440 cyclists over the two hours. The 12 586 km are the number the summary page shows as
+The busiest bike link carries 436 cyclists over the two hours. The 12 581 km are the number the summary page shows as
 kilometres cycled. To see one link over time, filter `links.parquet` on its `link_id` and read `bikes` by
 `bin_start_s` ([Reading the results](results.md)). The numbers describe a synthetic morning, not Delft's cyclists.
 

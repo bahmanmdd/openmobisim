@@ -56,7 +56,7 @@ print(record["result"]["network"])
 ['demand', 'format', 'network', 'parameters', 'result', 'transit', 'window_end_s', 'window_start_s']
 15.0 300
 {'nodes_file': '../minimal/nodes.parquet', 'links_file': '../minimal/links.parquet'}
-35 True
+22 True
 {'source': 'tables', 'nodes': 41, 'links': 408, 'fingerprint': '396cdc682fcf83a4'}
 ```
 

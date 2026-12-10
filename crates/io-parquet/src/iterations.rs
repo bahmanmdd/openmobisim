@@ -11,7 +11,7 @@
 //! | `without_stop` | UInt64 | no | of those, trips with no stop within `stop_walk_max` of their origin or of their destination (a larger `stop_walk_max` reaches more of them) |
 //! | `offered_share` | Float64 | yes | the share of trips with an alternative that were offered a new choice in this iteration's choice (1 at iteration 0, where everyone chooses); null when no trip has one |
 //! | `switch_share` | Float64 | yes | the share of trips with an alternative that changed it in this iteration's choice; null when no trip has one |
-//! | `found_share` | Float64 | yes | the share of trips with an alternative whose search found one cheaper than every alternative of its mode in their set; null likewise |
+//! | `found_share` | Float64 | yes | the share of trips with an alternative whose search found one more than 3 % cheaper than every alternative of its mode in their set; null likewise |
 //! | `would_change_share` | Float64 | yes | under the logit, the share of trips with an alternative that would have changed alternative had they been offered a new choice in this iteration: of those not offered, the ones the logit, choosing over their own set at the costs this iteration's choice read, would put on another alternative than the one they hold; 0 at iteration 0, where everyone chooses, and at the fixed point of the iterations; null under the least-cost choice, and when no trip has an alternative |
 //! | `gap` | Float64 | yes | under the least-cost choice, the relative duality gap, Σ (chosen − least) / Σ least; null under the logit, when no trip has an alternative, or when the least costs sum to 0 |
 //! | `search_s`, `choose_s`, `load_s`, `measure_s`, `assess_s` | Float64 | no | the seconds each stage took, wall clock |

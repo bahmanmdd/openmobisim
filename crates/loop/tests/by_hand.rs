@@ -352,7 +352,7 @@ fn the_rule_is_not_read_before_the_floor() {
 
 #[test]
 fn the_stopping_rule_by_hand() {
-    let flat: Vec<Iteration> = (0..5).map(|_| row(1_000.0, 0.005)).collect();
+    let flat: Vec<Iteration> = (0..5).map(|_| row(1_000.0, 0.01)).collect();
     assert!(stops(&flat), "five flat means and found at the limit");
     assert!(!stops(&flat[..4]), "four are too few");
     let mut off = flat.clone();
@@ -361,8 +361,8 @@ fn the_stopping_rule_by_hand() {
     off[1] = row(1_003.0, 0.0);
     assert!(stops(&off), "a mean 0.30 % off");
     let mut found = flat.clone();
-    found[4] = row(1_000.0, 0.0051);
-    assert!(!stops(&found), "found above 0.5 %");
+    found[4] = row(1_000.0, 0.0101);
+    assert!(!stops(&found), "found above 1 %");
     let mut earlier = flat.clone();
     earlier[2] = row(1_000.0, 0.5);
     assert!(stops(&earlier), "only the last iteration's found share is read");

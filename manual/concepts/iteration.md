@@ -1,6 +1,6 @@
 # The iteration and the stopping rule
 
-% src: crates/loop/README.md; crates/loop/src/assess.rs (the stopping rule and its three constants); PARAMETERS.md; README.md ("Known limits")
+% src: crates/loop/README.md; crates/loop/src/assess.rs (the stopping rule and its three constants); crates/loop/src/search.rs (`FIND_SAVING`); PARAMETERS.md; README.md ("Known limits")
 
 Travellers choose their mode and route by what a trip costs, and what a car trip costs depends on what everyone else
 chose: a road that many take is slow. The state the simulator looks for is one where the two agree, where nobody would
@@ -45,9 +45,10 @@ Cars are searched at every iteration: for each traveller who may drive, the fast
 loading, from its own departure. Bikes, walkers and transit are searched at iteration 0 only, because their times never
 change during a run: a bike and a walker travel at free flow and transit runs on its timetable.
 
-A route that is not yet in the traveller's set is added to it. It counts as **found** when its cost is strictly below
-that of every alternative of the same mode already in the set (the first alternative of a mode always counts). The cost
-is compared without the path-size term, which is explained on the [choice page](choice.md).
+A route that is not yet in the traveller's set is added to it. It counts as **found** when its cost is more than 3 %
+below that of every alternative of the same mode already in the set (the first alternative of a mode always counts). A
+route that saves less is still added; it only does not count as found. The cost is compared without the path-size term,
+which is explained on the [choice page](choice.md).
 
 So a set holds, per mode, the fastest route at iteration 0; for cars also the routes that were the fastest at later
 iterations' times; and the transit journeys offered at iteration 0. It is not every route of the network: a car
@@ -198,7 +199,7 @@ Each iteration writes one row of the iterations table (`iterations.parquet`; eve
 | Transit out of reach | `without_transit`, `without_stop` | Trips with transit open to them and no journey offered; of those, the trips with no stop in walking reach at one end |
 | The offered share | `offered_share` | The share of trips offered a new choice in this iteration (1 at iteration 0) |
 | The switch share | `switch_share` | The share of trips that changed alternative in this iteration's choice |
-| The found share | `found_share` | The share of trips for which this iteration's search found an alternative cheaper than every one of its mode in their set (1 at iteration 0, where every first alternative counts) |
+| The found share | `found_share` | The share of trips for which this iteration's search found an alternative more than 3 % cheaper than every one of its mode in their set (1 at iteration 0, where every first alternative counts) |
 | The share who would change | `would_change_share` | Under the logit only: the share of trips that would have changed alternative had they been offered a new choice in this iteration: of those not offered, the ones for which the logit, choosing over their own set at the costs this iteration's choice read, would take another alternative than the one they hold (0 at iteration 0) |
 | The duality gap | `gap` | Under the least-cost choice only: how much more the travellers pay than they would on the cheapest alternative of their sets, as a share (below) |
 | The computation time | `search_s`, `choose_s`, `load_s`, `measure_s`, `assess_s` | The seconds each stage took |
@@ -232,16 +233,17 @@ The column of the other model is empty (null).
 
 ## The stopping rule
 
-% src: crates/loop/README.md ("Stop"); crates/loop/src/assess.rs (`stops`, `STOP_WINDOW`, `STOP_FOUND_SHARE`, `STOP_MEAN_RANGE`); PARAMETERS.md (`iteration_cap`, `iteration_floor`)
+% src: crates/loop/README.md ("Stop"); crates/loop/src/assess.rs (`stops`, `STOP_WINDOW`, `STOP_FOUND_SHARE`, `STOP_MEAN_RANGE`); crates/loop/src/search.rs (`FIND_SAVING`); PARAMETERS.md (`iteration_cap`, `iteration_floor`)
 
 After each iteration the run stops when both of these hold:
 
-1. **The search has little left to find**: the iteration's found share is at most 0.5 %.
+1. **The search has little left to find**: the iteration's found share is at most 1 %, counting only alternatives more
+   than 3 % cheaper than the traveller's best of the same mode.
 2. **The mean trip time is flat**: over the last five iterations, this one included, the greatest mean trip time less
    the least is at most 0.3 % of this iteration's mean. (The condition never holds while one of the five iterations has
    no finished trip.)
 
-The two numbers and the five iterations are fixed constants of the rule, not parameters. Two parameters bound the rule:
+The three numbers and the five iterations are fixed constants of the rule, not parameters. Two parameters bound the rule:
 
 | Parameter | Unit | Default | Meaning |
 |---|---|---|---|
@@ -293,33 +295,27 @@ for r in rows:
 
 ```text
 0 1282.0 4689 100.0 0.00 100.00 0.00
-1 959.3 0 59.2 18.77 34.53 12.79
-2 906.2 0 43.5 8.89 16.52 11.58
-3 872.5 0 35.4 6.01 12.94 11.30
-4 863.3 0 30.2 4.09 6.02 9.55
-5 862.7 0 26.3 3.13 3.89 8.29
-6 862.3 0 23.2 2.22 2.98 7.10
-7 860.9 0 21.3 1.63 1.34 6.08
-8 861.7 0 19.5 1.25 1.13 5.37
-9 861.3 0 17.7 1.04 0.86 4.66
-10 861.5 0 16.6 0.80 0.54 4.23
-11 862.0 0 15.6 0.71 0.35 3.76
+1 959.3 0 59.2 18.77 33.21 12.79
+2 906.2 0 43.5 8.89 13.22 11.58
+3 872.5 0 35.4 6.01 8.99 11.30
+4 863.3 0 30.2 4.09 2.66 9.55
+5 862.7 0 26.3 3.13 1.36 8.29
+6 862.3 0 23.2 2.22 0.86 7.10
+7 860.9 0 21.3 1.63 0.07 6.08
+8 861.7 0 19.5 1.25 0.07 5.37
 ```
 
-| Iteration | Mean trip time of finished trips (s) | Unfinished trips | Offered a new choice (% of trips) | Switched (% of trips) | Found a cheaper alternative (% of trips) | Would change (% of trips) |
+| Iteration | Mean trip time of finished trips (s) | Unfinished trips | Offered a new choice (% of trips) | Switched (% of trips) | Found an alternative more than 3 % cheaper (% of trips) | Would change (% of trips) |
 |---|---|---|---|---|---|---|
 | 0 | 1 282.0 | 4 689 | 100.0 | 0.00 | 100.00 | 0.00 |
-| 1 | 959.3 | 0 | 59.2 | 18.77 | 34.53 | 12.79 |
-| 2 | 906.2 | 0 | 43.5 | 8.89 | 16.52 | 11.58 |
-| 3 | 872.5 | 0 | 35.4 | 6.01 | 12.94 | 11.30 |
-| 4 | 863.3 | 0 | 30.2 | 4.09 | 6.02 | 9.55 |
-| 5 | 862.7 | 0 | 26.3 | 3.13 | 3.89 | 8.29 |
-| 6 | 862.3 | 0 | 23.2 | 2.22 | 2.98 | 7.10 |
-| 7 | 860.9 | 0 | 21.3 | 1.63 | 1.34 | 6.08 |
-| 8 | 861.7 | 0 | 19.5 | 1.25 | 1.13 | 5.37 |
-| 9 | 861.3 | 0 | 17.7 | 1.04 | 0.86 | 4.66 |
-| 10 | 861.5 | 0 | 16.6 | 0.80 | 0.54 | 4.23 |
-| 11 | 862.0 | 0 | 15.6 | 0.71 | 0.35 | 3.76 |
+| 1 | 959.3 | 0 | 59.2 | 18.77 | 33.21 | 12.79 |
+| 2 | 906.2 | 0 | 43.5 | 8.89 | 13.22 | 11.58 |
+| 3 | 872.5 | 0 | 35.4 | 6.01 | 8.99 | 11.30 |
+| 4 | 863.3 | 0 | 30.2 | 4.09 | 2.66 | 9.55 |
+| 5 | 862.7 | 0 | 26.3 | 3.13 | 1.36 | 8.29 |
+| 6 | 862.3 | 0 | 23.2 | 2.22 | 0.86 | 7.10 |
+| 7 | 860.9 | 0 | 21.3 | 1.63 | 0.07 | 6.08 |
+| 8 | 861.7 | 0 | 19.5 | 1.25 | 0.07 | 5.37 |
 
 How to read it:
 
@@ -329,13 +325,13 @@ How to read it:
 - **Nobody would change at iteration 0**: everyone has just chosen, on the free-flow times and the timetable. The
   loading then shows what those choices cost, and iteration 1 reads it, with the car routes its search found at those
   times: 12.79 % of the trips would have changed had they been offered a new choice there.
-- **The offered share follows the formula**: 59.2 % at iteration 1 and 16.6 % at iteration 10, against
-  $1/2^{0.75} = 59.5\ \%$ and $1/11^{0.75} = 16.6\ \%$. Each traveller is drawn independently, so the share
+- **The offered share follows the formula**: 59.2 % at iteration 1 and 19.5 % at iteration 8, against
+  $1/2^{0.75} = 59.5\ \%$ and $1/9^{0.75} = 19.2\ \%$. Each traveller is drawn independently, so the share
   offered scatters around the formula's value.
-- **The rule stops the run after iteration 11.** Its found share is 0.35 %, at most 0.5 %; and the means of iterations
-  7 to 11 lie between 860.9 s and 862.0 s, a range of 1.1 s, which is at most 0.3 % of 862.0 s (2.6 s). After iteration
-  10 the first condition failed: its found share was 0.54 %.
-- **The run is near, not at, its fixed point**: at the end 3.76 % of the travellers would still have taken another
+- **The rule stops the run after iteration 8.** Its found share is 0.07 %, at most 1 %; and the means of iterations
+  4 to 8 lie between 860.9 s and 863.3 s, a range of 2.4 s, which is at most 0.3 % of 861.7 s (2.6 s). After iteration
+  7 the second condition failed: the means of iterations 3 to 7 spanned 11.6 s.
+- **The run is near, not at, its fixed point**: at the end 5.37 % of the travellers would still have taken another
   alternative had they been offered a new choice.
 
 ## For bikes

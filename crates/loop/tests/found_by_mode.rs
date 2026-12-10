@@ -1,5 +1,5 @@
-//! A route counts as found when it beats the routes of its own mode, whatever the traveller's
-//! other modes cost.
+//! A route counts as found when it beats the routes of its own mode by more than 3 %, whatever
+//! the traveller's other modes cost.
 //!
 //! The two routes of test 3 (`two_routes.rs`): a short one of 288 s with a bottleneck of
 //! 1 200 veh/h and a long one of 460.8 s, 1 800 car-only trips an hour at even seconds. Beside
@@ -11,12 +11,13 @@
 //! puts the 1 800 cars on the short route, whose bottleneck (a 3 s headway) delays car `k`,
 //! departing at `2k`, by `k` seconds: it takes `288 + k` s. At iteration 1 each car traveller
 //! reads its own time on the short route, so the search finds the long route faster for
-//! `288 + k > 460.8`, `k` from 173 on: 1 627 of the 1 800. A walker pricing the car is one
-//! more car, one headway behind the car that entered when it would: `291 + k` s, so the long
-//! route is faster for `k` from 170 on: 1 630 of the 1 800. For a walker the long route is
-//! slower than the walk but faster than the one car route it had: found. The found share at
-//! iteration 1 is `(1 627 + 1 630) / 3 600 = 0.9047` (0.4519 if a walker's new car route did
-//! not count), exactly.
+//! `288 + k > 460.8`, `k` from 173 on, and more than 3 % faster, which is what counts as found,
+//! for `460.8 < 0.97 (288 + k)`, `k` from 188 on: 1 612 of the 1 800. A walker pricing the car
+//! is one more car, one headway behind the car that entered when it would: `291 + k` s, so the
+//! long route is more than 3 % faster for `k` from 185 on: 1 615 of the 1 800. For a walker the
+//! long route is slower than the walk but faster than the one car route it had: found. The
+//! found share at iteration 1 is `(1 612 + 1 615) / 3 600 = 0.8964` (0.4478 if a walker's new
+//! car route did not count), exactly.
 //!
 //! For bikes: the same rule; a bike has one route, found at iteration 0.
 
@@ -72,6 +73,6 @@ fn a_faster_car_route_is_found_for_a_traveller_who_walks() {
     assert_eq!(walking, 1_800, "the travellers open to walking walk");
     let one = &result.iterations[1];
     assert!((result.iterations[0].found_share - 1.0).abs() < 1e-12, "everyone found at 0");
-    let by_hand = (1_627.0 + 1_630.0) / 3_600.0;
+    let by_hand = (1_612.0 + 1_615.0) / 3_600.0;
     assert!((one.found_share - by_hand).abs() < 1e-12, "found {}", one.found_share);
 }

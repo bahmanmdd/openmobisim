@@ -103,7 +103,7 @@ the cap on the iterations, ended the run ([The iteration](../concepts/iteration.
 in [Running a run again](reproducibility.md). The case folder is not written to: a run never writes `run.toml`, and it
 refuses an `out` where one of its result files would replace an input.
 
-On a laptop, Delft's run takes 4.1 s and Paris's 83.2 s ([Run time](speed.md)).
+On a laptop, Delft's run takes 3.7 s and Paris's 89.7 s ([Run time](speed.md)).
 
 ## What the runs give
 
@@ -115,11 +115,11 @@ files of a version of the record never change.
 
 | Case | Car (% of travellers) | Bike (% of travellers) | Walk (% of travellers) | Transit (% of travellers) | Mean car trip (min) | Car delay (% of the cars' time on links) |
 |---|---|---|---|---|---|---|
-| `delft` | 59.7 | 11.6 | 4.3 | 24.4 | 8.23 | 12.7 |
-| `amsterdam` | 47.3 | 21.0 | 3.2 | 28.5 | 11.63 | 6.6 |
-| `lyon` | 57.3 | 13.0 | 3.6 | 26.2 | 9.82 | 3.8 |
+| `delft` | 59.7 | 11.6 | 4.3 | 24.4 | 8.22 | 12.6 |
+| `amsterdam` | 47.3 | 21.0 | 3.2 | 28.5 | 11.65 | 6.7 |
+| `lyon` | 57.3 | 13.0 | 3.6 | 26.2 | 9.82 | 3.7 |
 | `paris` | 25.7 | 24.8 | 3.5 | 46.1 | 9.44 | 1.3 |
-| `dotnet` | 42.1 | 30.7 | 0.5 | 26.7 | 14.47 | 43.6 |
+| `dotnet` | 42.2 | 30.6 | 0.5 | 26.6 | 14.61 | 44.1 |
 
 The shares are of all travellers, those entering from outside the study area included.
 

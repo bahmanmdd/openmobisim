@@ -42,7 +42,7 @@ same title gives the same bytes. Every number a test reads carries a `data-k` na
 - **Transit, bikes and walking**: boardings; rides per transit trip, with the share that change
   vehicle; kilometres cycled; kilometres walked on the network.
 - **Convergence**: the mean trip by iteration and the iterations table (mean trip min,
-  switched %, offered %, found cheaper %, would change %, unfinished trips, duality gap %), and which of
+  switched %, offered %, found over 3 % cheaper %, would change %, unfinished trips, duality gap %), and which of
   the stopping rule and the iteration cap ended the run (or that the record does not say, for a
   record without `stopped_by_rule`). Would change is, under the logit, the share of the trips
   with an alternative that would have changed alternative had they been offered a new choice in

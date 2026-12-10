@@ -142,7 +142,7 @@ print(len(rides), "boardings;", (rides["board_s"] < end).sum(), "inside the wind
 ```
 
 ```text
-18835 boardings; 14818 inside the window
+18798 boardings; 14789 inside the window
 ```
 
 The summary of that run reads 18,835 boardings: 4 017 of them are rides its unfinished travellers would board at or

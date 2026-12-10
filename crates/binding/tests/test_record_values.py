@@ -128,7 +128,7 @@ def bike_runs(tmp_path, name, **run_kw):
 
 def test_the_iteration_floor_and_the_cap_set_the_rows_and_the_record_says_which_stopped(tmp_path):
     # The rule (crates/loop/README.md): stop after an iteration when its found share is at most
-    # 0.5 % and the last five mean trip times lie within 0.3 % of the latest; not before
+    # 1 % and the last five mean trip times lie within 0.3 % of the latest; not before
     # iteration_floor iterations; always at the cap. One bike trip has one route at 360 s in
     # every iteration, found at iteration 0 and never a cheaper one after: the rule holds first
     # after the fifth iteration. So: floor 0, 5 rows, by the rule; floor 8, 8 rows, by the rule;

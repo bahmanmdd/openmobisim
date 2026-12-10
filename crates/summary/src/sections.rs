@@ -500,7 +500,7 @@ pub(crate) fn convergence(s: &Summarised<'_>) -> String {
         "mean trip (min)",
         "switched (%)",
         "offered (%)",
-        "found cheaper (%)",
+        "found over 3 % cheaper (%)",
         "would change (%)",
         "unfinished (trips)",
         "duality gap (%)",

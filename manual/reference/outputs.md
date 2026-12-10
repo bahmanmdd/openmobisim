@@ -48,8 +48,8 @@ print(pq.read_table(run.trips).schema)
 
 ```text
 trips.parquet 37649 rows, 9 columns
-links.parquet 172124 rows, 8 columns
-iterations.parquet 12 rows, 17 columns
+links.parquet 172015 rows, 8 columns
+iterations.parquet 9 rows, 17 columns
 routes.parquet 118302 rows, 12 columns
 trip_id: string not null
 class_id: string not null
@@ -128,7 +128,7 @@ One row per iteration, from 0. The iteration and its measures are explained in
 | `without_stop` | `uint64` | trips | never | Of those, the trips with no stop within `stop_walk_max` of their origin or of their destination. The rest have stops at both ends and no journey between them. |
 | `offered_share` | `double` | fraction | no trip has an alternative | The share of the trips with an alternative that were offered a new choice in this iteration; 1 at iteration 0, where everyone chooses. |
 | `switch_share` | `double` | fraction | no trip has an alternative | The share of the trips with an alternative that changed it in this iteration's choice. |
-| `found_share` | `double` | fraction | no trip has an alternative | The share of the trips with an alternative whose search found one cheaper than every alternative of its mode in their set. |
+| `found_share` | `double` | fraction | no trip has an alternative | The share of the trips with an alternative whose search found one more than 3 % cheaper than every alternative of its mode in their set. |
 | `would_change_share` | `double` | fraction | the choice is `"deterministic"`; no trip has an alternative | Under the logit: the share of the trips with an alternative that would have changed alternative had they been offered a new choice in this iteration: of those not offered, the ones the logit, choosing over their own set at the costs this iteration's choice read, would put on another alternative than the one they hold. 0 at iteration 0, where everyone chooses, and at the fixed point of the iterations. |
 | `gap` | `double` | fraction | the choice is `"logit"`; the least costs do not sum to more than 0 (no trip has an alternative, or negative constants bring the sum to 0 or below) | Under the least-cost choice: the relative duality gap, the sum over trips of the cost taken less the least cost of the set, over the sum of the least costs. |
 | `search_s` | `double` | s | never | The wall-clock time of the search stage. |
@@ -226,7 +226,7 @@ print(rides.num_rows, "rides;", pc.sum(pc.less(rides["board_s"], end)).as_py(), 
 ```
 
 ```text
-18835 rides; 14818 boarded before the window's end
+18798 rides; 14789 boarded before the window's end
 ```
 
 **For bikes.** A bike trip is a `walk_gap` from the door to the bike network, a `bike` leg with its links, and a
