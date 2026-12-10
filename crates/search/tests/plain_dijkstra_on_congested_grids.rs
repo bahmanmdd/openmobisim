@@ -4,9 +4,9 @@
 //! settings of its worst links, arrives at the instant a plain label-setting search written
 //! here gives (Dijkstra 1959 on the arrival, with no bound and no known arrival, the reading
 //! walked link by link and the tie rule of the search's documentation: the shorter in metres,
-//! then fewer links, then the lower id of the last link), to the bit; and its route is the same,
-//! link for link, at every setting, told or not. By the search's argument no setting changes a
-//! route, so the route at the first is the expected route at the others.
+//! then fewer links, then the lower id of the last link), to the bit, by the route that plain
+//! search finds, link for link: by the search's argument the bound and the known arrival change
+//! no route.
 //!
 //! The queries, per grid: every third is a recorded car's own trip (its ends, its departure,
 //! itself as the traveller) told the arrival of its own recorded route walked as itself, the
@@ -19,9 +19,10 @@
 //! each query starts the bound of its destination afresh (consecutive queries go to different
 //! destinations): a told search whose bound reads that search not yet run far is tested too.
 //!
-//! For bikes: a bike reads no queue and is never told (its bound is the free-flow time, which
-//! is its exact time); the search's bike routes are judged against networkx in
-//! `networkx_routes.rs`. These grids are loaded by car.
+//! For bikes: a bike reads no queue, and its bound never counts a worst link (its free-flow
+//! time is its exact time); the loop never tells it a known arrival. The search's bike routes
+//! are judged against networkx in `networkx_routes.rs`, and a told bike over a worst link in
+//! `told_search_finds_the_fastest_route_by_hand.rs`. These grids are loaded by car.
 
 mod common;
 
@@ -54,17 +55,18 @@ struct Label {
     reader: Reader,
 }
 
-/// The arrival at `destination` of the plain label-setting search by car from `origin`,
-/// setting out at `departure` (seconds since the window's start) as `reader`: the node of least
-/// arrival settled next, each link out of it read at that arrival by the reader it carries, a
-/// node's label replaced by an earlier arrival, or at the same arrival by the tie rule.
+/// The route and the arrival at `destination` of the plain label-setting search by car from
+/// `origin`, setting out at `departure` (seconds since the window's start) as `reader`: the node
+/// of least arrival settled next, each link out of it read at that arrival by the reader it
+/// carries, a node's label replaced by an earlier arrival, or at the same arrival by the tie
+/// rule; the route walked back along the link each label came by.
 fn plain(
     net: &Network,
     times: &LinkTimes,
     (origin, destination): (NodeId, NodeId),
     departure: f64,
     reader: Reader,
-) -> f64 {
+) -> Route {
     let mut label: Vec<Option<Label>> = vec![None; net.node_count() as usize];
     let mut settled = vec![false; label.len()];
     let start = Label { arrival: departure, metres: 0.0, hops: 0, via: LinkId::NULL, reader };
@@ -79,7 +81,14 @@ fn plain(
         settled[node.index()] = true;
         let here = label[node.index()].expect("a queued node has a label");
         if node == destination {
-            return here.arrival;
+            let mut links = Vec::new();
+            let mut at = node;
+            while let Some(Label { via, .. }) = label[at.index()].filter(|l| !l.via.is_null()) {
+                links.push(via);
+                at = net.upstream(via);
+            }
+            links.reverse();
+            return Route { links, arrival: Duration(here.arrival) };
         }
         for &link in net.out_links(node) {
             let next = net.downstream(link);
@@ -142,7 +151,8 @@ fn against_the_plain_search(rivers: bool) -> (u32, u32) {
             ),
         };
         let reader = trip.map_or_else(Reader::stranger, Reader::of);
-        let want = plain(&net, &times, (origin, destination), departure, reader);
+        let route = plain(&net, &times, (origin, destination), departure, reader);
+        let want = route.arrival.get();
         if k % 3 != 0 {
             let free: f64 = held.iter().map(|&l| net.free_flow_time(l, Mode::Car).get()).sum();
             random += 1;
@@ -170,7 +180,6 @@ fn against_the_plain_search(rivers: bool) -> (u32, u32) {
         let q = format!(
             "rivers {rivers}, query {k} ({origin} to {destination} at {departure} s for {trip:?})"
         );
-        let mut first: Option<Route> = None;
         for (search, (links, bin)) in searches.iter_mut().zip(SETTINGS) {
             for known in knowns.map(Some).into_iter().chain([None]) {
                 let asked = Query { known: known.map(Duration), ..query };
@@ -182,10 +191,10 @@ fn against_the_plain_search(rivers: bool) -> (u32, u32) {
                     "{at}: arrives at {} s, the plain search at {want} s",
                     answer.arrival.get()
                 );
-                match &first {
-                    None => first = Some(answer),
-                    Some(route) => assert_eq!(&answer, route, "{at}: another route"),
-                }
+                assert_eq!(
+                    answer.links, route.links,
+                    "{at}: another route than the plain search's"
+                );
             }
         }
     }
@@ -193,7 +202,7 @@ fn against_the_plain_search(rivers: bool) -> (u32, u32) {
 }
 
 #[test]
-fn every_answer_told_or_not_arrives_as_the_plain_search_and_keeps_its_route_at_every_setting() {
+fn every_answer_told_or_not_at_every_setting_is_the_plain_searchs_route_and_arrival() {
     for rivers in [false, true] {
         let (delayed, random) = against_the_plain_search(rivers);
         // Without queues on the way the test would not test the bound: a guard, not an

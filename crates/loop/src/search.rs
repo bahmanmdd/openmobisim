@@ -32,10 +32,27 @@ fn modes_at(iteration: u32) -> &'static [Mode] {
     if iteration == 0 { &[Mode::Car, Mode::Bike, Mode::Walk] } else { &[Mode::Car] }
 }
 
+/// When a trip's search by `mode` sets out from its origin node, and the arrival at its
+/// destination node it is told ([`Query::known`]). The trip leaves its door at `departure` and
+/// walks `to_node` seconds to the origin node, and `to_door` seconds from the destination node
+/// to its door. Told the arrival of the fastest alternative of the mode its `set` holds, whose
+/// time runs door to door (a car route's is the last measure's, on the reading the search
+/// reads), less the walk to the door, and a millionth of a second added against rounding; told
+/// nothing for a set without the mode.
+fn set_out_and_told(
+    departure: f64,
+    set: &[Alternative],
+    mode: Mode,
+    (to_node, to_door): (f64, f64),
+) -> (Duration, Option<Duration>) {
+    let held = set.iter().filter(|a| a.mode == mode).map(|a| a.time);
+    let known = departure + held.fold(f64::INFINITY, f64::min) - to_door + 1e-6;
+    (Duration(departure + to_node), known.is_finite().then_some(Duration(known)))
+}
+
 /// Per trip, the fastest route by `mode` at the reading, or `None` for a trip without the mode
 /// or without a route. The search is told the arrival of the fastest route of the mode the
-/// trip's set holds (a car route's time is the last measure's, on this reading), a millionth
-/// of a second added against rounding: it drops what cannot arrive by then.
+/// trip's set holds ([`set_out_and_told`]): it drops what cannot arrive by then.
 fn routes_by(
     ctx: &Context<'_>,
     times: &LinkTimes,
@@ -48,16 +65,15 @@ fn routes_by(
         let trip = ctx.trip(i);
         let Some((o, d)) = ctx.ends(i, mode) else { continue };
         who.push(i);
-        let held = sets[i].iter().filter(|a| a.mode == mode).map(|a| a.time);
-        let fastest = held.fold(f64::INFINITY, f64::min);
-        let known = ctx.departure[i] + fastest - ctx.gap_walk(d.gap).get() + 1e-6;
+        let walks = (ctx.gap_walk(o.gap).get(), ctx.gap_walk(d.gap).get());
+        let (departure, known) = set_out_and_told(ctx.departure[i], &sets[i], mode, walks);
         queries.push(Query {
             origin: o.node,
             destination: d.node,
             mode,
-            departure: Duration(ctx.departure[i] + ctx.gap_walk(o.gap).get()),
+            departure,
             trip: Some(trip),
-            known: known.is_finite().then_some(Duration(known)),
+            known,
         });
     }
     let answers = fastest_many(ctx.network, times, &queries);
@@ -452,7 +468,7 @@ mod tests {
     use openmobisim_types::mode::Mode;
     use openmobisim_types::units::Duration;
 
-    use super::{Place, draw_of, place, put, saves_enough};
+    use super::{Place, draw_of, place, put, saves_enough, set_out_and_told};
     use crate::alternative::{Alternative, Leg};
 
     /// A find counts when it saves more than 3 % of the size of the cheapest cost of its mode.
@@ -492,6 +508,31 @@ mod tests {
 
     fn time(a: &Alternative) -> f64 {
         a.time
+    }
+
+    /// The arrival the loop tells, by hand. A trip leaves its door at 100 s, walks 20 s to its
+    /// origin node and 30 s from its destination node to its door; its set holds car routes of
+    /// 900 s and 700 s door to door and a bike route of 500 s. Its car search sets out from the
+    /// node at 100 + 20 = 120 s and is told 100 + 700 − 30 = 770 s, and a millionth of a second:
+    /// the fastest car route's arrival at the destination node, its walk to the door taken off
+    /// and the walk from the door not (it is in the route's time already). The bike's would be
+    /// told 100 + 500 − 30 = 570 s. A set without a car route tells the car nothing, and so does
+    /// an empty set (iteration 0).
+    #[test]
+    fn the_told_arrival_is_the_fastest_held_routes_arrival_at_the_destination_node() {
+        let set = [
+            alt(Mode::Car, 0, 900.0, 0),
+            alt(Mode::Bike, 1, 500.0, 1),
+            alt(Mode::Car, 2, 700.0, 2),
+        ];
+        let (departure, car) = set_out_and_told(100.0, &set, Mode::Car, (20.0, 30.0));
+        assert!((departure.get() - 120.0).abs() < 1e-9, "sets out at {} s", departure.get());
+        let car = car.expect("a car route is held").get();
+        assert!((car - 770.000_001).abs() < 1e-9, "the car told {car} s");
+        let bike = set_out_and_told(100.0, &set, Mode::Bike, (20.0, 30.0)).1.expect("held").get();
+        assert!((bike - 570.000_001).abs() < 1e-9, "the bike told {bike} s");
+        assert_eq!(set_out_and_told(100.0, &set[1..2], Mode::Car, (20.0, 30.0)).1, None);
+        assert_eq!(set_out_and_told(100.0, &[], Mode::Car, (20.0, 30.0)).1, None);
     }
 
     #[test]

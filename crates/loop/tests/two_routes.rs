@@ -452,13 +452,14 @@ fn the_1800_veh_h_case_over_twenty_seeds() {
 /// The two settings of the car search's bound change no table, a property: by the search's
 /// argument (`crates/search/README.md`) the worst links it knows change how much it explores,
 /// never a route. The case of the tests above, under the default logit, for 8 iterations, run
-/// at the default (`bound_links` 30, `bound_bin` 20 s), at none (`bound_links` 0: the
-/// free-flow bound, the known arrival kept) and at one link in bins of 1 s and of 3 600 s:
+/// at the defaults as they stand, at none (`bound_links` 0: the free-flow bound, the known
+/// arrival kept) and at one link in bins of 1 s and of 3 600 s:
 /// every table, the sets and the choices the same, written out in full (`{:?}` writes every
 /// number exactly), but the stages' wall-clock seconds. The bottleneck `op` holds the queue,
 /// so it is the worst link of every loading after the first; the guard below checks it.
 ///
-/// For bikes: these travellers drive; a bike is never told and its bound is unchanged.
+/// For bikes: these travellers drive; the loop tells a bike nothing, and a bike's bound never
+/// counts a worst link.
 #[test]
 fn bound_links_and_bound_bin_change_no_table() {
     let net = network(
@@ -471,30 +472,23 @@ fn bound_links_and_bound_bin_change_no_table() {
         ],
     );
     let dem = demand(&net, &stream(&net, "c", "O", "D", 1_800.0, 1.0, Second(0)));
-    let written = |bound_links: u32, bound_bin: u32| {
-        let parameters = Parameters {
-            link_bin: 60,
-            iteration_cap: 8,
-            bound_links,
-            bound_bin,
-            ..Parameters::defaults(1)
-        };
+    let reference = Parameters { link_bin: 60, iteration_cap: 8, ..Parameters::defaults(1) };
+    let written = |parameters: &Parameters| {
         let mut result =
-            run(&net, &dem, None, (Second(0), Second(3 * 3_600)), &parameters).expect("a run");
+            run(&net, &dem, None, (Second(0), Second(3 * 3_600)), parameters).expect("a run");
         for row in &mut result.iterations {
             row.stage_seconds = [0.0; 5];
         }
         let (_, op_time) = link_cars(&result, link(&net, "op"), 0, 3_600);
         (format!("{result:?}"), op_time)
     };
-    let defaults = Parameters::defaults(1);
-    assert_eq!((defaults.bound_links, defaults.bound_bin), (30, 20), "the defaults");
-    let (at_default, op_time) = written(30, 20);
+    let (at_default, op_time) = written(&reference);
     // A guard, not an expected value: the bottleneck holds a queue (its mean crossing above its
     // free-flow time of 144 s), so the bound has a worst link to count.
     assert!(op_time > 150.0, "the bottleneck's mean crossing {op_time} s");
-    for (links, bin) in [(0, 20), (1, 1), (1, 3_600)] {
-        let (at, _) = written(links, bin);
-        assert!(at == at_default, "bound_links {links}, bound_bin {bin}: another result");
+    for (bound_links, bound_bin) in [(0, 20), (1, 1), (1, 3_600)] {
+        let (at, _) = written(&Parameters { bound_links, bound_bin, ..reference.clone() });
+        let differs = format!("bound_links {bound_links}, bound_bin {bound_bin}: another result");
+        assert!(at == at_default, "{differs}");
     }
 }

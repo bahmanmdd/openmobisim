@@ -139,7 +139,11 @@ limits can apply at that very point, where a car queued behind the traveller's o
 approach it left moves up, enters the link at that instant with a lower trip and is ahead of
 it; and the first two ways of the limits by hand); test 9 by hand (360 s, 750 s, a three-link
 sum, unchanged by 1 000 queued cars); conservation on a 20 × 20 grid; determinism over two
-runs and a shuffled input (nothing runs in parallel). The floors are tested where they are read,
+runs and a shuffled input (nothing runs in parallel). The worst links by hand
+(`tests/worst_links.rs`): three links holding 10, 60 and 30 s of car delay (2, 4 and 3 cars at
+once on a 10 s headway) come as the second, the third, the first, and at most two as the second
+and the third; a link holding 85.6 s, crossed twice by one car, is left out for one holding
+10 s. The floors are tested where they are read,
 in `openmobisim-search` (`tests/no_reading_below_its_floor.rs`): on two congested 30 × 30 grids,
 no reading of a route walked by its own traveller, by another or by a stranger is below the floor
 of the bin it enters in, at 30, 100 and every delayed link, in bins of 5, 20, 60 and 300 s. The run time on

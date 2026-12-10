@@ -23,9 +23,11 @@ at the instant the route enters it; and its tree form, every node within a bound
 ## Outputs
 - `Search::new(&network, &times)` is the search with its scratch, reusable across queries.
   `Search::over(&network, &times, &worst)` is the same with `worst = Worst::new(&network,
-  &times)`, the worst links of the reading and the free-flow times around them (one backward
-  search over the network per worst link, 8 bytes per node and worst link), for a car's bound
-  when it is told a known arrival.
+  &times)`, the worst links of the reading and the free-flow times around them, for a car's
+  bound when it is told a known arrival (in debug builds it panics if `worst` was made from
+  other link times). Each worst link costs one backward search over the network per table of
+  link times and 8 bytes per node, and the step that joins them (Floyd and Warshall's) grows
+  with the cube of their count.
   `Search::fastest(&query)` returns `Option<Route>`: `None` when the destination cannot be
   reached on links the mode may use; the empty route arriving at the departure when the origin
   is the destination; otherwise the route of earliest arrival, but for the known limit at a
@@ -78,15 +80,15 @@ Seconds and metres. The departure and the arrival are `f64` seconds since the wi
   gave (`LinkTimes::least`) over the instants a label the search keeps can enter it, and every
   other link at its free-flow time: from a node, the shortest time to the destination over those
   times. The instants run from the departure plus the free-flow time from the origin to the
-  link, to the known arrival less the link's least time over them and the bound from its far
-  end (the end narrowed by whole bins until that holds), widened by a millionth of a second at
+  link, to the known arrival less the link's least time over them and the bound from its
+  downstream end (the end narrowed by whole bins until that holds), widened by a millionth of a second at
   both ends; a link left no instant is left out. The links are taken
-  in the order of the bound from their far ends (Dijkstra over the worst links), so each is final
+  in the order of the bound from their downstream ends (Dijkstra over the worst links), so each is final
   when its instants are set. That bound is a shortest time over times never above those the
   search reads on a label it keeps, so the key does not fall along any link such a label crosses,
   and every node the search settles carries the label plain Dijkstra gives it: the same route,
   link for link. Its part without the worst links is the destination's backward search over the
-  network without them, run on only as far as it is asked; from a worst link's far end it is
+  network without them, run on only as far as it is asked; from a worst link's downstream end it is
   sought no further than the known arrival allows, since a longer time leaves the link no
   instant. A worst link's part is its least time and a table of the free-flow times from every
   node to it. Untold, every least time is the free-flow time, and the bound is the
@@ -118,9 +120,10 @@ for a node the network does not have; `reach_backward` panics for car and transi
 free-flow time (the reading would be broken).
 
 ## Bikes
-A bike and a walker are never told a known arrival and their bound never counts a worst link
-(the worst links hold car delay; a bike reads none): their bound is the free-flow time, which
-is their exact time.
+A bike's or a walker's bound never counts a worst link (the worst links hold car delay; a bike
+reads none): their bound is the free-flow time, which is their exact time. The search accepts a
+known arrival for any mode; the loop never tells a bike or a walker one (they are searched at
+iteration 0 only, on empty sets). A told bike over a worst link is tested by hand (below).
 A bike and a walker cross each link in its length over their mode's speed (the graph's
 `bike_speed` and `walk_speed`), at every instant, whatever the cars do: their fastest route is
 their shortest by length, from any departure, and its arrival is the departure plus the
@@ -162,14 +165,20 @@ against another method (`tests/plain_dijkstra_on_congested_grids.rs`): on a 30 Ã
 with 30 000 cars, its weak links spread over the grid, and on the same grid with two rivers of
 weak links, every answer at five settings (none; 10, 30 and 100 links; bins of 5 to 300 s), told
 seven arrivals (its own, later, that of a held route, and two that nothing reaches) and untold,
-arrives at the instant of a plain label-setting search written in the test, to the bit, and is
-the same route at every setting (150 queries per grid in a debug build, 1 500 in release). A
+is the route of a plain label-setting search written in the test, link for link, arriving at its
+instant to the bit (150 queries per grid in a debug build, 1 500 in release, which CI runs too). A
 property of the floors (`tests/no_reading_below_its_floor.rs`): on the same two grids no reading,
 whoever reads, is below the least time of the bin it enters in, at 30, 100 and every delayed
-link, in bins of 5, 20, 60 and 300 s. By hand (`tests/worst_link_far_from_the_destination.rs`):
-a told search that is the first to its destination finds the route over a worst link whose far
-end is 288 s from it, more than half the 360 s the known arrival leaves (416.8 s against 460 s),
-at five settings.
+link, in bins of 5, 20, 60 and 300 s (2 000 walks per grid in a debug build, 20 000 in release,
+which CI runs too). By hand (`tests/told_search_finds_the_fastest_route_by_hand.rs`), a search
+told a slower route's arrival, first to its destination, finds the fastest route, at several
+settings and untold too: over a worst link whose downstream end is 288 s from the destination,
+more than half the 360 s the known arrival leaves (416.8 s against 460 s); round a worst link
+whose floor is 252 s in every bin, by a way 144 s long whose last node but one is 133.2 s from
+the destination (258.4 s against 392 s over the link and 280 s direct); over a worst link whose
+floor falls from 232 s in the window's first bin to the free-flow 72 s in a later one (372 s
+against 424 s); over three worst links in a row (200.8 s against 352 s); and a bike by a cycle
+path over a worst link, told and untold (580 s).
 `fastest_many` answers six queries of mixed modes and destinations each in its place, by the
 same hand derivations, as a batch and each as a batch of one, and no query with no answer; its
 determinism over 1 and 8 threads and two runs is tested with the whole chain, by car, bike and

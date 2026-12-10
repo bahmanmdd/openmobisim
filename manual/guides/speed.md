@@ -130,10 +130,12 @@ On a congested network the car searches of the later iterations take much of a r
 bound on the rest of the traveller's way that knows the links of the last loading with the most car delay: `bound_links`
 of them (30 by default), each with the least time a car could take on it, kept in time bins of `bound_bin` seconds
 (20 by default) ([Routes and route sets](../concepts/search.md#the-fastest-route)). More links let the search look at
-fewer streets, but each costs it some work at every street it looks at; a narrower bin gives a closer bound and takes
-more memory. Neither changes a result: at any setting a run writes the same trips, links and routes tables, so both can
-be tried on a short trial run (`iteration_cap` set to 3, say) by comparing `search_s` in the iterations table.
-`bound_links = 0` leaves the search the free-flow bound.
+fewer streets, but each costs it some work at every street it looks at; a narrower bin gives a closer bound and costs
+the search more bins to read. Each link the bound knows also costs, once per iteration, one search over the whole
+network and 8 bytes of memory per node, and one step of the bound grows with the cube of their number. Neither
+setting changes a result: at any setting a run writes the same trips, links and routes tables, so both can be tried on
+a short trial run (`iteration_cap` set to 3, say) by comparing `search_s` in the iterations table. `bound_links = 0`
+leaves the search the free-flow bound.
 
 ## For bikes
 

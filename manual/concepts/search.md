@@ -87,10 +87,10 @@ arrival of the fastest car route the traveller already holds, at the link times 
 every link from which the destination cannot be reached by then. And the bound knows the links of the last loading
 with the most car delay, `bound_links` of them (30 by default): it counts each at the least time a car entering it
 could take over the instants the traveller could enter it, those least times kept per bin of `bound_bin` seconds
-(20 by default), and every other link at its free-flow time. This bound still never overestimates, so the route found
-is the same, link for link, at any setting: the two parameters change how long the search takes, never what it finds.
-At `bound_links = 0` the bound is the free-flow time. [Run time](../guides/speed.md#the-car-searchs-bound) says when
-to change them.
+(20 by default), and every other link at its free-flow time. This bound still never overestimates the rest of a route
+that can still arrive by then, so the route found is the same, link for link, at any setting: the two parameters
+change how long the search takes, never what it finds. At `bound_links = 0` the bound is the free-flow time.
+[Run time](../guides/speed.md#the-car-searchs-bound) says when to change them.
 
 **Ties.** Two routes that reach a node at exactly the same instant are decided by the shorter in metres, then the
 fewer links, then the lower number of the link arriving at the node. Of several routes of exactly equal time, the

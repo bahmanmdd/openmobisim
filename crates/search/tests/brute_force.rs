@@ -194,17 +194,18 @@ fn against_every_path(
         };
         let route = searches[0].fastest(&query).expect("every pair is linked");
         let paths = simple_paths(net, origin, destination);
+        let arrivals: Vec<f64> = paths.iter().map(|p| walk(times, p, t, reader)).collect();
         // At every setting, untold and told the arrival of any path or one nothing reaches, the
         // search answers the same.
         for (search, (links, bin)) in searches.iter_mut().zip(SETTINGS) {
             let at = format!("{links} worst links, bins of {bin} s");
             assert_eq!(search.fastest(&query).as_ref(), Some(&route), "untold, {at}");
-            for known in paths.iter().map(|p| walk(times, p, t, reader)).chain([t]) {
+            for &known in arrivals.iter().chain([&t]) {
                 let told = Query { known: Some(Duration(known)), ..query };
                 assert_eq!(search.fastest(&told).as_ref(), Some(&route), "told {known} s, {at}");
             }
         }
-        let best = paths.iter().map(|p| walk(times, p, t, reader)).fold(f64::INFINITY, f64::min);
+        let best = arrivals.iter().copied().fold(f64::INFINITY, f64::min);
         let got = route.arrival.get();
         let q = format!("{origin} to {destination} at {departure} s for {trip:?}");
         assert!(

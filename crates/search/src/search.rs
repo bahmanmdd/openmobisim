@@ -62,7 +62,9 @@
 //! crosses, and every node the search settles carries the label plain Dijkstra gives it: the
 //! route is the same, link for link (the argument of the goal-directed order, above, with this
 //! bound). Untold, every such least time is the free-flow time, and the bound is the free-flow
-//! time to the destination. A bike and a walker read no queue and are not told.
+//! time to the destination. A bike's or a walker's bound never counts a worst link (they read
+//! no queue: their free-flow time is their exact time); told a known arrival, which the loop
+//! never does, they only drop what cannot arrive by it.
 //!
 //! # Equal arrivals: the tie rule
 //!
@@ -102,9 +104,9 @@
 //! The scratch is 40 bytes per node (32 of labels, 8 of the bound), reused across queries: a
 //! query resets only the nodes it touched, and a new destination only the nodes its bound
 //! touched, so a query costs what it explores, not the size of the network. [`fastest_many`]
-//! keeps one scratch per thread. The worst links cost 8 bytes per node and worst link, and one
-//! backward search over the network per worst link, once per table of link times, shared by
-//! every thread.
+//! keeps one scratch per thread. Each worst link costs one backward search over the network and
+//! 8 bytes per node, once per table of link times, shared by every thread, and the step that
+//! joins them (Floyd and Warshall's) grows with the cube of their count.
 
 use core::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -439,8 +441,18 @@ impl<'a> Search<'a> {
 
     /// [`Self::new`], with `worst`, the worst links of `times` ([`Worst::new`] of the same
     /// network and link times), for the bound on a car's way told a known arrival.
+    ///
+    /// # Panics
+    ///
+    /// In debug builds, if `worst` was not made from these link times (the lists of worst links
+    /// differ).
     #[must_use]
     pub fn over(network: &'a Network, times: &'a LinkTimes, worst: &'a Worst) -> Self {
+        debug_assert!(
+            worst.free.len() == times.worst().len()
+                && (0_u32..).zip(times.worst()).all(|(i, l)| worst.place[l.index()] == i),
+            "the worst links were made from other link times"
+        );
         Self { worst: Some(worst).filter(|w| !w.free.is_empty()), ..Self::new(network, times) }
     }
 
