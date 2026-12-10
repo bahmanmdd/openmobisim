@@ -10,7 +10,7 @@ import os
 project = "openmobisim"
 author = "Bahman Madadi"
 copyright = "2026, Bahman Madadi"  # noqa: A001 (Sphinx's name)
-release = os.environ.get("OPENMOBISIM_VERSION", "0.2.1")
+release = os.environ.get("OPENMOBISIM_VERSION", "0.2.2")
 version = release
 
 extensions = ["myst_nb", "sphinx_copybutton", "sphinx.ext.mathjax"]

@@ -289,7 +289,7 @@ True
 At iteration 0 every trip finds its first alternatives. From then on only car routes are new, and fewer at each
 iteration; the run stopped by its rule after iteration 8, at which 0.07 % of the trips found an alternative more than
 3 % cheaper and the mean trip time had settled.
-The run took about 4 s on a laptop ([Run time](../guides/speed.md)).
+The run took about 3 s on a laptop ([Run time](../guides/speed.md)).
 
 ## For bikes
 

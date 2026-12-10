@@ -33,7 +33,7 @@ ended by the stopping rule: True
 ```
 
 (`"delft"` is the folder of the Delft case, one of the [published cases](../reference/cases.md), unpacked from
-`https://zenodo.org/records/24585967/files/delft.zip`. The run takes about 4 s on a laptop ([Run time](../guides/speed.md)). The other pages of this part read the
+`https://zenodo.org/records/24585967/files/delft.zip`. The run takes about 3 s on a laptop ([Run time](../guides/speed.md)). The other pages of this part read the
 folder `delft-run` that this example makes.)
 
 ## The files and where they come from

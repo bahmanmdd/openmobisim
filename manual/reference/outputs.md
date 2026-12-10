@@ -33,7 +33,7 @@ names it), **Unit**, **Null when** (never, or the condition) and **Meaning**.
 The same run written twice gives the same bytes in `trips.parquet`, `links.parquet` and `routes.parquet`;
 `iterations.parquet` differs in its five wall-clock columns ([Reproducibility](../concepts/reproducibility.md)).
 
-The four files of a run of the case `delft` (a run of about 4 s on a laptop; [Run time](../guides/speed.md)):
+The four files of a run of the case `delft` (a run of about 3 s on a laptop; [Run time](../guides/speed.md)):
 
 ```python
 import openmobisim as oms

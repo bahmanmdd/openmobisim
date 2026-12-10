@@ -26,7 +26,7 @@ nothing while it runs: no log and no progress output. A run described in a setti
 ([The settings file](settings.md)).
 
 **How long does a run take, and how much memory?**
-From about a second for the synthetic city to 90 s and 10 GB of memory for Paris with 243 203 travellers, on a laptop
+From about a second for the synthetic city to 80 s and 9 GB of memory for Paris with 243 203 travellers, on a laptop
 ([Run time](speed.md)).
 
 ## Results
