@@ -143,8 +143,9 @@ by road class, from 2 100 vehicles per hour on motorways down to 450 on living s
 The number of travellers that this gives is multiplied by 1.2 for Amsterdam, by 0.7 for Lyon and by 0.5 for Paris.
 The scripts and inputs that remake the four folders are in `make.zip`.
 
-**Every traveller arrives by 09:30.** A traveller who could not arrive by 09:30 was given a bike, had the
-destination moved to the nearest place a bike reaches in time, or leaves earlier.
+**Every traveller arrives by 09:30** at the seed of the settings, 0. A traveller who could not arrive by 09:30 was
+given a bike, had the destination moved to the nearest place a bike reaches in time, or leaves earlier. At another seed
+a few may not, by the logit's own draw ([The window and unfinished trips](../guides/window.md)).
 
 | Case | Travellers changed so |
 |---|---|

@@ -155,9 +155,9 @@ jobs:
           $p = Start-Process (Get-Command python).Source -ArgumentList $tests @run
           Get-Content "$work\out.txt", "$work\err.txt"
           exit $p.ExitCode
-      # Test 10's part 2 alone: Delft's default run with the wheel, every trip finished, the run's time printed (not
-      # judged: CI is set), and the fingerprint of its trips file (its SHA-256, first 16 hexadecimal digits), printed
-      # to compare the three systems, not judged.
+      # Test 10's part 2 alone: Delft's default run with the wheel, every trip with an alternative and at most 2
+      # unfinished, the run's time printed (not judged: CI is set), and the fingerprint of its trips file (its
+      # SHA-256, first 16 hexadecimal digits), printed to compare the three systems, not judged.
       - name: Delft's default run with the installed wheel, its trips file's fingerprint printed
         shell: bash
         working-directory: ${{ runner.temp }}
