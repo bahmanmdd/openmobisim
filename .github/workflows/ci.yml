@@ -79,7 +79,7 @@ jobs:
           "$RUNNER_TEMP/binding/bin/pip" install --quiet maturin==1.16.0 pytest==9.2.0 pyarrow==26.0.1 networkx==3.7
           VIRTUAL_ENV="$RUNNER_TEMP/binding" "$RUNNER_TEMP/binding/bin/maturin" develop --release -m crates/binding/Cargo.toml
           "$RUNNER_TEMP/binding/bin/python" -m pytest crates/binding/tests -s -p no:cacheprovider
-      - name: "Test 10, Delft: free-flow routes against networkx, every trip finishes, the run timed, identical files twice and at 1 and 8 threads, within 1 % of 60 iterations"
+      - name: "Test 10, Delft: free-flow routes against networkx, at most 2 trips unfinished, the run timed, identical files twice and at 1 and 8 threads, within 1 % of 60 iterations"
         run: TEST_10=1 "$RUNNER_TEMP/binding/bin/python" -m pytest crates/binding/tests/test_10_delft.py -s -p no:cacheprovider
       - name: The manual built as its site builds it, a warning failing (the contracts and the parameters table are among its pages)
         run: |

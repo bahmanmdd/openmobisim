@@ -14,12 +14,14 @@ car, bike, walk and transit, the other two among bike, walk and transit. The win
 The five parts, each a test below:
   1. free-flow routes equal networkx's shortest times on the same tables: 1 000 pairs of nodes per
      mode (car, bike, walk), both ends on a node, car capacities unlimited, all leaving at 07:30;
-  2. every trip has an alternative, and at most 2 trips are unfinished at 09:30 (each unfinished
-     trip is printed). Under the logit each traveller's taste is drawn once per run, so a traveller
-     whose quickest alternative is already long can take a slower one that reaches the door after
-     the window's end. Over each traveller's final set of alternatives, the nested logit's closed
-     form expects 0.13 such trips per run on this fixture (standard deviation 0.36); 3 or more come
-     by that draw alone in about 3 runs in 10 000, so more points to a fault;
+  2. every trip has an alternative, and at most 2 trips are unfinished at 09:30, none by car or
+     bike (each unfinished trip is printed). Under the logit each traveller's taste is drawn once
+     per run, so a traveller whose quickest alternative is already long can take a slower one that
+     reaches the door after the window's end. Over each traveller's final set of alternatives, the
+     nested logit's closed form expects 0.13 such trips per run on this fixture (standard deviation
+     0.36 trips), all by transit or on foot: no car route or bike ride in any set arrives after
+     09:30. 3 or more come by that draw alone at about 3 seeds in 10 000, so more, or one by car or
+     bike, points to a fault;
   3. the run under 15 s (the run alone; the reads are printed), a budget judged on the developer's
      machine only: where the environment variable CI is set, the time is printed and not judged;
   4. the trips and links files identical over two runs and at 1 and 8 threads (the one
@@ -191,8 +193,10 @@ def test_2_and_3_every_trip_has_an_alternative_at_most_two_are_unfinished_and_th
         print(f"unfinished: {t['trip_id']} {t['class_id']} leaves {t['departure_s']} by {t['mode']}, cost "
               f"{t['cost']:.2f}, {t['alternatives']} alternatives")
     assert not without, f"{len(without)} trips without an alternative, e.g. {without[:5]}"
+    by_car_or_bike = [t["trip_id"] for t in unfinished if t["mode"] in ("car", "bike")]
+    assert not by_car_or_bike, f"{len(by_car_or_bike)} car or bike trips unfinished at 09:30: {by_car_or_bike[:5]}"
     assert len(unfinished) <= 2, (f"{len(unfinished)} trips unfinished at 09:30, more than the 2 the logit's own draw "
-                                  f"explains (0.13 expected)")
+                                  f"explains (0.13 trips expected per run)")
     assert run_s < 15.0 or "CI" in os.environ, f"the run took {run_s:.2f} s (budget 15 s)"
 
 
