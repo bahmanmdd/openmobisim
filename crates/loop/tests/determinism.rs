@@ -11,7 +11,10 @@
 //! least once, or the comparison would compare little: every mode taken, a car slowed by a
 //! queue, a trip offered two journeys by number of rides, a journey with a footpath between two
 //! rides, stop-list entries within `stop_walk_max`, a trip with no stop within it, and a trip
-//! offered journeys from two first stops (`nearby_stops` is 3).
+//! offered journeys from two first stops (`nearby_stops` is 3). Each mode, like each case, is
+//! asked of one trip or more, not of more than 100 as before transit joined the case: of its
+//! 3 000 trips 71 walk and 106 take transit (1 638 drive, 1 185 ride a bike), so 100 would fail
+//! on walking.
 //!
 //! For bikes: bike routes are searched, chosen, loaded and counted on links like the other modes,
 //! and compared to the bit with them.
