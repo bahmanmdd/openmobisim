@@ -76,7 +76,8 @@ The end moved from 08:28:20 to 08:30:00 (30 600 s), and the 9 986 travellers who
 ## Unfinished trips and the mean
 
 % src: crates/loop/README.md ("The window and the mean", "Assess"); crates/io-parquet/README.md (`trips.parquet`:
-% `mode` null without an alternative); README.md ("Known limits"); run by the writer
+% `mode` null without an alternative); README.md ("Known limits"); crates/choice/README.md (the draws); the published
+% cases run by the writer at seeds 0 and 1 with their own settings; run by the writer
 
 **The mean trip time is over the finished trips only.** An unfinished trip has no arrival and no travel time (both
 null in `trips.parquet`), so it is in no mean. A trip without an alternative has no arrival and no travel time
@@ -127,6 +128,13 @@ How to read results with this in mind:
 - **A window long enough for every trip to finish makes means comparable**, between iterations and between runs. One
   way is to let the travellers depart in the first part of the window, as the published cases do: departures from
   07:30 to 08:30, the window to 09:30.
+- **A few trips can stay unfinished even when the window leaves time to spare.** Under the logit each traveller's
+  taste for each alternative is drawn once per run from the seed, so a traveller whose quickest alternative is already
+  long can take a slower one, such as a journey with another transfer or a long walk, and reach the door after the
+  window's end. The published cases were made so that every traveller arrives at the seed of their settings, 0. At
+  seed 1, the trips unfinished at 09:30 are 1 of Delft's 37 649, 90 of Amsterdam's 198 252 (77 by transit, 10 by bike,
+  3 on foot), 35 of Lyon's 117 073 and 16 of Paris's 243 203. A study that changes the seed, the demand or the
+  coefficients reads the unfinished count, and moves the window's end if it matters.
 - The stopping rule reads the mean of the finished trips. When the unfinished count differs between two iterations,
   their means are over different trips, and a queue that pushes trips past the end removes the longest of them from
   the mean.

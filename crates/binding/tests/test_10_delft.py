@@ -14,7 +14,12 @@ car, bike, walk and transit, the other two among bike, walk and transit. The win
 The five parts, each a test below:
   1. free-flow routes equal networkx's shortest times on the same tables: 1 000 pairs of nodes per
      mode (car, bike, walk), both ends on a node, car capacities unlimited, all leaving at 07:30;
-  2. every trip has an alternative and finishes by 09:30 (each unfinished trip is printed);
+  2. every trip has an alternative, and at most 2 trips are unfinished at 09:30 (each unfinished
+     trip is printed). Under the logit each traveller's taste is drawn once per run, so a traveller
+     whose quickest alternative is already long can take a slower one that reaches the door after
+     the window's end. Over each traveller's final set of alternatives, the nested logit's closed
+     form expects 0.13 such trips per run on this fixture (standard deviation 0.36); 3 or more come
+     by that draw alone in about 3 runs in 10 000, so more points to a fault;
   3. the run under 15 s (the run alone; the reads are printed), a budget judged on the developer's
      machine only: where the environment variable CI is set, the time is printed and not judged;
   4. the trips and links files identical over two runs and at 1 and 8 threads (the one
@@ -175,7 +180,7 @@ def test_1_free_flow_routes_of_every_mode_equal_networkx(tmp_path):
     assert not off, f"{len(off)} trips off networkx's time, e.g. {off[:5]}"
 
 
-def test_2_and_3_every_trip_finishes_and_the_run_takes_under_15_s(default_run):
+def test_2_and_3_every_trip_has_an_alternative_at_most_two_are_unfinished_and_the_run_takes_under_15_s(default_run):
     _, result, run_s = default_run
     trips, modes = by_mode(result)
     for mode, (share, mean) in modes.items():
@@ -186,7 +191,8 @@ def test_2_and_3_every_trip_finishes_and_the_run_takes_under_15_s(default_run):
         print(f"unfinished: {t['trip_id']} {t['class_id']} leaves {t['departure_s']} by {t['mode']}, cost "
               f"{t['cost']:.2f}, {t['alternatives']} alternatives")
     assert not without, f"{len(without)} trips without an alternative, e.g. {without[:5]}"
-    assert not unfinished, f"{len(unfinished)} trips unfinished at 09:30"
+    assert len(unfinished) <= 2, (f"{len(unfinished)} trips unfinished at 09:30, more than the 2 the logit's own draw "
+                                  f"explains (0.13 expected)")
     assert run_s < 15.0 or "CI" in os.environ, f"the run took {run_s:.2f} s (budget 15 s)"
 
 

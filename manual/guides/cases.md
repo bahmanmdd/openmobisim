@@ -125,7 +125,8 @@ The shares are of all travellers, those entering from outside the study area inc
 
 ## The demand is synthetic
 
-% src: the published record (README.md: the opening, "How the cities' cases were made", "DOTNET", "What a run gives")
+% src: the published record (README.md: the opening, "How the cities' cases were made", "DOTNET", "What a run gives");
+% the counts at seed 1: each case run by the writer with its own settings and seed 1
 
 The networks and the timetables of the four cities are real: the networks were read from OpenStreetMap and the
 timetables are published GTFS feeds. **The travellers are not.** They are neither observed nor a forecast, and nothing
@@ -134,8 +135,10 @@ is calibrated:
 - The trips were drawn from zones with their residents and built volume and a gravity model, with each traveller's
   departure drawn evenly over the morning, not peaked.
 - Every class takes the simulator's default choice coefficients ([Traveller classes](classes.md)).
-- The cases were made so that every traveller arrives by 09:30: a traveller who could not was given a bike, or had the
-  destination moved (Delft 110 travellers, Amsterdam 1 734, Lyon 311, Paris 18).
+- The cases were made so that every traveller arrives by 09:30 at the seed of their settings, 0: a traveller who could
+  not was given a bike, or had the destination moved (Delft 110 travellers, Amsterdam 1 734, Lyon 311, Paris 18). At
+  another seed the logit's own draw leaves a few unfinished ([The window and unfinished trips](window.md)): at seed 1,
+  Delft 1, Amsterdam 90, Lyon 35, Paris 16.
 - The cities' congestion is low next to a real morning: the simulator applies no traffic signals, and the departures
   are spread evenly.
 - `dotnet` is synthetic throughout (41 nodes, 136 links per mode, 7 transit lines, 4 classes), and unlike the cities
