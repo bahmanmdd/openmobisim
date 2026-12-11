@@ -254,6 +254,12 @@ taken. Three properties follow:
   still picks the alternative it holds. The share is 0 at iteration 0, where everyone chooses, and falls toward 0 as
   the run nears the fixed point of its iterations, for the sets it has found (see [The iteration](iteration.md)).
 
+**What the fixed draws do not give.** Because the nest's term $\xi_{in}$ is drawn on its own rather than computed from
+the alternatives' draws, each iteration's choice is taken with the probabilities $P(j)$ above, but a traveller's
+choices over the iterations are not those of one fixed utility: a car route that becomes cheaper without becoming the
+traveller's car route of greatest $v_j + \zeta_{ij}$ raises the car nest's $I_n$ and can move the traveller to the car, which under one
+fixed utility it could not.
+
 **Who chooses at each iteration.** At iteration 0 every traveller chooses. At later iterations only a share of the
 travellers is offered a new choice, a share that falls with the iteration number; a traveller who is offered takes
 the model's choice over its whole set, its mode included, and the others keep what they hold. This averaging, its

@@ -69,8 +69,13 @@ Every case is a folder with the same files. Positions are WGS84 longitude and la
 | `links.parquet` | The network's links, each for one mode (car, bike or walk): its two ends, its length, and for a car link its lanes, free-flow speed and capacity; for drawing, its shape and road class. | [The links table](inputs.md#the-links-table) |
 | `gtfs.zip` | The timetable: a GTFS feed of one service day. The cities' feeds hold the runs from 05:00 to 12:00. | [A GTFS feed](inputs.md#a-gtfs-feed) |
 | `trips.parquet` | One row per traveller: the two ends, the departure time, the traveller class and the modes the traveller may use. | [The trips table](inputs.md#the-trips-table) |
-| `run.toml` | The settings `run_file` reads: the window, the files, every parameter written out with its unit, and each class's choice coefficients. | [The settings file](record.md) |
+| `run.toml` | The settings `run_file` reads: the window, the files, every parameter of release 0.2.0 written out with its unit, and each class's choice coefficients. | [The settings file](record.md) |
 | `LICENCE.md` | The sources of the case's files and their licences. `lyon` and `paris` also hold `LICENCE_MOBILITES.pdf`. | [Licences](#licences) |
+
+The cases' `run.toml` files were written for release 0.2.0. The comment beside `max_car_routes` still reads "routes per
+origin-destination pair", and the parameters added since (`max_car_routes_per`, `bound_links`, `bound_bin`) are not
+written in them, so a run of a case takes their defaults: since release 0.2.1 the limit counts the car routes of each
+traveller ([Parameters](parameters.md)).
 
 ### The columns
 
