@@ -70,7 +70,9 @@ last ride's arrival plus the egress walk, rounded up to the second.
 - The answer is the earliest arrival; among equal arrivals, the fewest rides; then the last
   ride on the run of lowest id; then the egress stop of lowest id; the last run boarded at the
   first stop where it can be caught, and what comes before it the earliest way there, by the
-  fewest rides.
+  fewest rides. One tie depends on more than the journey itself: when two footpaths reach a stop at the same second,
+  the journey walks the one from the stop a ride improved first in that round, which can depend
+  on the other access stops and the egress list; the answer is still the same at any thread count.
 - A pattern is a set of runs on the same stops in the same order that never overtake one
   another. The runs of one stop sequence, in order of departure from its first stop, each join
   the first pattern of that sequence whose last run they do not overtake, else open a new one:

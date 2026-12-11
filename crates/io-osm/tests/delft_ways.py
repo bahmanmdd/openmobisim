@@ -13,7 +13,8 @@ bike and walk rules; `oneway`, `oneway:bicycle`; `lanes`, `lanes:forward`, `lane
 `maxspeed:forward`, `:backward`, then `maxspeed`). The raw tags are in the last column so that
 each row can be checked by hand. When the reader took version 1's rules this script's rules were
 rewritten to them and `ways.csv`'s one changed row (the path: walkers alone, a bike needs a
-`bicycle` tag) edited by hand; the script was not run again (pyosmium was not installed).
+`bicycle` tag) edited by hand; run again since, with the versions above, the script writes the
+file byte for byte.
 
 Each way is the one with the lowest id that meets its case, among the ways with every node in
 the extract and at least 2 km inside its bounding box (the extract's edge cuts one-way

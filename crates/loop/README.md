@@ -79,7 +79,7 @@ formed by the choice crate's `cost_of`, so the cost a run reports is the one the
   `Raptor::by_rides`: for each number of rides that reaches the door earlier than every smaller
   number, the earliest journey with that many rides, fewest rides first (the last is the
   earliest journey). A journey comes from the demand's access and egress lists, the traveller
-  at each access stop on the whole second its walk ends. `nearby_stops` counts the searches for the earliest journeys per trip end: at 1 that
+  at each access stop on the whole second its walk ends, rounded up. `nearby_stops` counts the searches for the earliest journeys per trip end: at 1 that
   search alone; above 1 the same is asked again from each of the `nearby_stops − 1` stops
   nearest the origin alone (to any stop of the egress list), and to each of the
   `nearby_stops − 1` stops nearest the destination alone (from any stop of the access list); nearest is the least walk, ties to the lower stop id; a list of one stop
